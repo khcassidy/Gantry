@@ -31,6 +31,7 @@ Gantry is also a desktop app: `Gantry-windows-x64.exe` for Windows and `Gantry-l
 - **Files.** Open and Save use the dialogs of the operating system. **Save** writes to the same file each time. Exports (CSV, SVG, PNG) also open a save dialog.
 - **Open a plan.** Drop a plan file on the window or on `Gantry.exe`, or use **Open with** in the file explorer.
 - **Close.** With unsaved changes, Gantry asks before the window closes.
+- **Window.** At the first start, the window is 1280 × 800 pixels in the center of the screen. After that, the window opens with the size and position that it had at the last close.
 - **Version.** The version is in 3 places: `APP_VERSION` in `Gantry.html`, and `version` in `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`. Change all 3 for a new version.
 
 The app code is in `src-tauri/`. The build is in `.github/workflows/build.yml`. The icon comes from `src-tauri/app-icon.png`.

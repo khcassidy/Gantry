@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::{AppHandle, Emitter, WebviewWindow};
 use tauri_plugin_dialog::DialogExt;
+use tauri_plugin_window_state::{AppHandleExt, StateFlags};
 
 /* true when the page listens for "gantry-close"; until then, the window closes without a question */
 static GUARD_CLOSE: AtomicBool = AtomicBool::new(false);
@@ -120,12 +121,16 @@ fn guard_close() {
 
 #[tauri::command]
 fn quit(app: AppHandle) {
+    // keep the window size and position for the next start
+    let _ = app.save_window_state(StateFlags::all());
     app.exit(0);
 }
 
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        // the window opens with the size and position that it had at the last close
+        .plugin(tauri_plugin_window_state::Builder::default().build())
         .invoke_handler(tauri::generate_handler![
             pick_open,
             read_plan,
