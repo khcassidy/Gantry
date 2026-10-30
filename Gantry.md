@@ -81,7 +81,7 @@ The tool keeps an auto-save copy in the browser. If the browser closes before yo
 - **Availability view.** One row for each person, one column for each day or week. Each cell shows allocated hours / available hours. Click a cell to see the tasks.
 - **Files.** Open, Save, Save as (`.ganprj` plan files). Open also accepts the `.json` plans of TechProject. Export of tasks and of the daily allocation to CSV for Excel. Print of the Gantt view.
 - **About.** The **About** button shows the version, the copyright and the license.
-- **Theme.** The theme list on the toolbar has 3 settings. **System theme** follows the light or dark setting of Windows or Linux. **Light theme** and **Dark theme** stay the same always. The browser keeps this setting. Print and the image export always use the light colors.
+- **Theme.** The theme button on the toolbar (a half-filled circle, before **About**) has 3 settings. Each click goes to the next setting: System → Light → Dark → System. **System** follows the light or dark setting of Windows or Linux. **Light** and **Dark** stay the same always. The tooltip and the status bar show the current setting. The browser keeps this setting. Print and the image export always use the light colors.
 - **Undo and redo.**
 
 ## Rules

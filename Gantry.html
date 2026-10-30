@@ -269,7 +269,7 @@ dialog h4{margin:10px 0 4px;font-size:12px}
     <button id="bCsvA" title="Export daily allocation per person to CSV">Allocation CSV</button>
     <button id="bImg" title="Save the Gantt chart for a date range as an image (PNG or SVG)">Image&hellip;</button>
     <button id="bPrint">Print</button>
-    <select id="theme" title="Theme. System follows the light or dark setting of the operating system."><option value="system">System theme</option><option value="light">Light theme</option><option value="dark">Dark theme</option></select>
+    <button id="bTheme" aria-label="Theme"><svg viewBox="0 0 16 16" width="14" height="14" style="display:block"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg></button>
     <button id="bAbout" title="Version and license">About</button>
   </div>
   <span id="fileInfo"></span>
@@ -2009,11 +2009,16 @@ function bind(){
   on('#bdSel',()=>{ const l=new Set(); for(const t of selTasks()) for(const id of descendants(t.id)) l.add(byId.get(id)); $('#baseDlg').close(); setBaseline([...l]); });
   on('#bdClear',()=>{ $('#baseDlg').close(); if(!confirm('Clear the baseline of all tasks?')) return; change(()=>{ for(const t of doc.tasks) delete t.baseline; delete doc.project.baselineDate; }); setMsg('Baseline cleared.'); });
   on('#bdClose',()=>$('#baseDlg').close());
-  $('#theme').value=theme;
-  $('#theme').addEventListener('change',e=>{
-    theme=e.target.value;
+  /* the theme button: each click goes System → Light → Dark → System */
+  const THEMES=['system','light','dark'], TNAME={system:'System',light:'Light',dark:'Dark'};
+  const nextTheme=()=>THEMES[(THEMES.indexOf(theme)+1)%THEMES.length];
+  const themeTip=()=>{ $('#bTheme').title=`Theme: ${TNAME[theme]||'System'}${theme==='system'?' (follows the operating system)':''}. Click for ${TNAME[nextTheme()]}.`; };
+  themeTip();
+  on('#bTheme',()=>{
+    theme=nextTheme();
     try{ localStorage.setItem('gantry.theme',theme); }catch(err){}
-    applyTheme(); $('#gridPane').focus();
+    applyTheme(); themeTip(); setMsg(`Theme: ${TNAME[theme]}${theme==='system'?' (follows the operating system)':''}`);
+    $('#gridPane').focus();
   });
   $('#barNames').checked=barNames;
   $('#barNames').addEventListener('change',e=>{
