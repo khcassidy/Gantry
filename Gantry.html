@@ -4,21 +4,46 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Gantry</title>
+<script>
+/* set the theme before the page draws, so that a dark page does not flash white */
+try{ const t=localStorage.getItem('gantry.theme')||'system'; document.documentElement.dataset.theme=t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light'; }catch(e){}
+</script>
 <style>
 :root{
   --bg:#fff;--fg:#1f2328;--mute:#6b7280;--line:#e5e7eb;--line2:#c9ced6;--head:#f3f5f8;
   --sel:#e0ecff;--cur:#2563eb;--bar:#5b8def;--barB:#3b6fd6;--prog:#1e3a8a;--sum:#2d3440;--ms:#b45309;
   --nw:#f1f2f5;--today:#e11d48;--arrow:#7b8494;
   --ext:#7c3aed;--off:#eceef2;--part:#c7ebd0;--full:#f7dc95;--over:#f4a7a7;
+  --btn:#fff;--hover:#e8eefb;--input:#fff;--panel:#fafbfc;--pop:#fff;--split:#fff;
+  --red:#dc2626;--red2:#b91c1c;--crit:#ef4444;--green:#15803d;--link:#16a34a;--pin:#c2410c;--base:#9ca3af;
+  --hint:#a0a6b1;--om:#b3b8c2;--vl:#dde1e7;--rl:#f0f1f4;--curdim:#9db7ea;
+  --lbl:#374151;--halo:#fff;--ink:#111827;--badge:#7f1d1d;--extB:#c4b5fd;--hatch:#ede9fe;
+  color-scheme:light;
+}
+/* Dark theme: on the screen only. Print and the image export always use the light colors. */
+@media screen{
+  :root[data-theme=dark]{
+    --bg:#1b1e23;--fg:#d7dbe0;--mute:#8b93a1;--line:#2c313a;--line2:#3d4450;--head:#23272e;
+    --sel:#1f3557;--cur:#4c8dff;--bar:#4a7fe0;--barB:#6d98ec;--prog:#1f3d8c;--sum:#c3c9d3;--ms:#e8923a;
+    --nw:#22262c;--today:#fb5a7a;--arrow:#8a93a3;
+    --ext:#a78bfa;--off:#2a2e35;--part:#1f4d2e;--full:#5c4a14;--over:#6b2525;
+    --btn:#2a2f37;--hover:#33405a;--input:#15181c;--panel:#1f2228;--pop:#262b32;--split:#15181c;
+    --red:#f87171;--red2:#fca5a5;--crit:#dc4c4c;--green:#4ade80;--link:#22c55e;--pin:#fb923c;--base:#6b7280;
+    --hint:#6b7280;--om:#5b6270;--vl:#2c313a;--rl:#23272e;--curdim:#3b5a94;
+    --lbl:#d1d5db;--halo:#1b1e23;--ink:#e5e7eb;--badge:#fecaca;--extB:#6d5bb5;--hatch:#3b2f63;
+    color-scheme:dark;
+  }
+  /* the logo is dark: show it light on the dark toolbar */
+  :root[data-theme=dark] #toolbar .logo,:root[data-theme=dark] #abLogo{filter:invert(.85)}
 }
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{font:12px/1.3 "Segoe UI",system-ui,sans-serif;color:var(--fg);background:var(--bg);display:flex;flex-direction:column;overflow:hidden}
 button,select,input,textarea{font:inherit;color:inherit}
-button,select{height:22px;padding:0 7px;border:1px solid var(--line2);background:#fff;border-radius:3px;cursor:pointer;white-space:nowrap}
-button:hover{background:#e8eefb}
-button:disabled{opacity:.45;cursor:default;background:#fff}
-input,textarea{border:1px solid var(--line2);border-radius:3px;padding:1px 4px}
+button,select{height:22px;padding:0 7px;border:1px solid var(--line2);background:var(--btn);border-radius:3px;cursor:pointer;white-space:nowrap}
+button:hover{background:var(--hover)}
+button:disabled{opacity:.45;cursor:default;background:var(--btn)}
+input,textarea{border:1px solid var(--line2);border-radius:3px;padding:1px 4px;background:var(--input)}
 
 #toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:3px 6px;padding:3px 6px;border-bottom:1px solid var(--line2);background:var(--head);flex:none}
 #toolbar .logo{height:20px;width:auto;display:block}
@@ -43,35 +68,35 @@ body.colrz,body.colrz *{cursor:col-resize!important;user-select:none}
 .gc{height:22px;line-height:21px;padding:0 4px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;scroll-margin-top:36px;cursor:default}
 .gr.sel .gc{background:var(--sel)}
 .gc.cur{outline:2px solid var(--cur);outline-offset:-2px}
-#gridPane:not(:focus-within) .gc.cur{outline-color:#9db7ea}
+#gridPane:not(:focus-within) .gc.cur{outline-color:var(--curdim)}
 .gr.sum .gc{font-weight:600}
 .c-num,.c-wbs{color:var(--mute);text-align:right}
 .c-dur,.c-pct{text-align:right}
 .tg{display:inline-block;width:12px;cursor:pointer;color:var(--mute)}
 .msi{color:var(--ms);margin-right:3px}
-.wi{color:#dc2626;margin-right:3px;cursor:help;font-weight:400}
-.xb{display:inline-block;color:var(--ext);border:1px solid #c4b5fd;border-radius:6px;padding:0 3px;margin-right:4px;font-size:10px;line-height:13px;font-weight:600;cursor:help}
+.wi{color:var(--red);margin-right:3px;cursor:help;font-weight:400}
+.xb{display:inline-block;color:var(--ext);border:1px solid var(--extB);border-radius:6px;padding:0 3px;margin-right:4px;font-size:10px;line-height:13px;font-weight:600;cursor:help}
 .xf{color:var(--ext);font-weight:600}
 .c-ext{text-align:center}
 .xc{cursor:pointer;font-size:13px;color:var(--ext)}
-.warnb{stroke:#dc2626;stroke-width:2}
+.warnb{stroke:var(--red);stroke-width:2}
 .xl{fill:var(--ext);font-weight:600}
-.wl{fill:#dc2626}
-.bar.crit{fill:#ef4444;stroke:#b91c1c}
-.msd.crit{fill:#dc2626}
-.arr.crit{stroke:#dc2626;stroke-width:1.4}
-.base{fill:#9ca3af;pointer-events:auto}
-.critc{color:#dc2626;font-weight:600}
+.wl{fill:var(--red)}
+.bar.crit{fill:var(--crit);stroke:var(--red2)}
+.msd.crit{fill:var(--red)}
+.arr.crit{stroke:var(--red);stroke-width:1.4}
+.base{fill:var(--base);pointer-events:auto}
+.critc{color:var(--red);font-weight:600}
 .c-slack,.c-bvar{text-align:right}
-.late{color:#dc2626;font-weight:600}
-.early{color:#15803d}
+.late{color:var(--red);font-weight:600}
+.early{color:var(--green)}
 .bni{font-size:10px;font-weight:600;fill:#fff;pointer-events:none}
-.bno{font-weight:600;fill:#111827}
-.bns{font-weight:700;fill:#111827}
+.bno{font-weight:600;fill:var(--ink)}
+.bns{font-weight:700;fill:var(--ink)}
 .hatch{fill:url(#hatch);pointer-events:none}
-.hint{color:#a0a6b1;font-style:italic}
-.gc input.ed{width:100%;height:20px;border:0;outline:0;padding:0;background:#fff;font-weight:400}
-#splitter{flex:none;width:5px;cursor:col-resize;background:var(--line2);border-left:1px solid #fff}
+.hint{color:var(--hint);font-style:italic}
+.gc input.ed{width:100%;height:20px;border:0;outline:0;padding:0;background:var(--input);font-weight:400}
+#splitter{flex:none;width:5px;cursor:col-resize;background:var(--line2);border-left:1px solid var(--split)}
 #chartPane{flex:1;overflow:scroll;position:relative}
 #chartHead{position:sticky;top:0;z-index:2;height:36px;background:var(--head);width:max-content}
 #chartHead svg,#chartBody svg{display:block}
@@ -79,8 +104,8 @@ body.colrz,body.colrz *{cursor:col-resize!important;user-select:none}
 .ht{font-size:11px;fill:var(--fg)}
 .ht.we{fill:var(--mute)}
 .nw{fill:var(--nw)}
-.vl{stroke:#dde1e7;stroke-width:1}
-.rl{stroke:#f0f1f4;stroke-width:1}
+.vl{stroke:var(--vl);stroke-width:1}
+.rl{stroke:var(--rl);stroke-width:1}
 .selr{fill:var(--sel);opacity:.7}
 .today{stroke:var(--today);stroke-width:1.5;stroke-dasharray:4 3}
 .task{cursor:move}
@@ -92,35 +117,39 @@ body.panning,body.panning *{cursor:grabbing!important;user-select:none}
 .task:hover .hdl{fill:rgba(0,0,0,.18)}
 .sumb{fill:var(--sum)}
 .msd{fill:var(--ms)}
-.bl{font-size:11px;fill:#374151;paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round}
+.bl{font-size:11px;fill:var(--lbl);paint-order:stroke;stroke:var(--halo);stroke-width:3px;stroke-linejoin:round}
 .arr{fill:none;stroke:var(--arrow);stroke-width:1}
 .ahd{fill:var(--arrow)}
 .sk{display:inline-block;width:13px;font-size:10px;text-align:center;margin-right:2px;cursor:help}
-.skp{color:#2563eb;font-size:12px;font-weight:700}
+.skp{color:var(--cur);font-size:12px;font-weight:700}
 .pinm{pointer-events:none}
-.pinm line{stroke:#c2410c;stroke-width:1.5}
-.pinm circle{fill:#c2410c}
-.calpop{position:fixed;z-index:50;background:#fff;border:1px solid var(--line2);border-radius:6px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:6px;user-select:none}
+.pinm line{stroke:var(--pin);stroke-width:1.5}
+.pinm circle{fill:var(--pin)}
+.calpop{position:fixed;z-index:50;background:var(--pop);border:1px solid var(--line2);border-radius:6px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:6px;user-select:none}
 .cph{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px}
 .cph button,.cpf button{height:20px;padding:0 8px}
 .cpg{display:grid;grid-template-columns:repeat(7,26px);gap:1px;text-align:center}
 .cpg i{font-style:normal;color:var(--mute);font-size:10px}
 .cpg span{line-height:22px;border-radius:3px;cursor:pointer}
-.cpg span:hover{background:#e8eefb}
-.cpg .om{color:#b3b8c2}
+.cpg span:hover{background:var(--hover)}
+.cpg .om{color:var(--om)}
 .cpg .nw{background:var(--nw)}
 .cpg .ct{outline:1px solid var(--today)}
 .cpg .cs{background:var(--cur);color:#fff}
 .cpf{text-align:right;margin-top:4px}
 .ghost{fill:rgba(37,99,235,.15);stroke:var(--cur);stroke-dasharray:3 2;pointer-events:none}
-.linkl{stroke:#16a34a;stroke-width:1.5;stroke-dasharray:4 3;pointer-events:none}
-.task.lt .bar,.task.lt .msd{stroke:#16a34a;stroke-width:3}
+.linkl{stroke:var(--link);stroke-width:1.5;stroke-dasharray:4 3;pointer-events:none}
+.task.lt .bar,.task.lt .msd{stroke:var(--link);stroke-width:3}
 /* image export: the grid cells drawn as SVG text */
 .it{fill:var(--fg);font-size:12px}
 .it.b{font-weight:600}
 .it.m{fill:var(--mute)}
-.it.r{fill:#dc2626;font-weight:600}
-.it.g{fill:#15803d}
+.it.r{fill:var(--red);font-weight:600}
+.it.g{fill:var(--green)}
+.ahc{fill:var(--red)}
+.ahl{fill:var(--link)}
+.hb{fill:var(--hatch)}
+.hf{fill:var(--ext)}
 .ims{fill:var(--ms)}
 .igl{stroke:var(--line);stroke-width:1}
 .igs{stroke:var(--line2);stroke-width:2}
@@ -128,7 +157,7 @@ body.panning,body.panning *{cursor:grabbing!important;user-select:none}
 /* People */
 #peopleView{gap:0}
 .pv-left{flex:1;min-width:0;overflow:auto;padding:8px}
-.pv-right{width:440px;flex:none;overflow:auto;padding:8px;border-left:1px solid var(--line2);background:#fafbfc}
+.pv-right{width:440px;flex:none;overflow:auto;padding:8px;border-left:1px solid var(--line2);background:var(--panel)}
 .pv-right h3,.pv-left h3{margin:0 0 6px;font-size:13px}
 .tbl{border-collapse:collapse;margin-top:6px}
 .tbl th,.tbl td{border:1px solid var(--line);padding:1px 4px;height:22px;text-align:left;white-space:nowrap}
@@ -137,8 +166,8 @@ body.panning,body.panning *{cursor:grabbing!important;user-select:none}
 .tbl tr.sel td{background:var(--sel)}
 .tbl input{border:0;background:transparent;width:100%;padding:0}
 .tbl input[type=number]{width:60px;text-align:right}
-.tbl td input:focus{outline:1px solid var(--cur);background:#fff}
-.bad{color:#b91c1c;font-weight:600}
+.tbl td input:focus{outline:1px solid var(--cur);background:var(--input)}
+.bad{color:var(--red2);font-weight:600}
 .frm-inline{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
 .frm-inline input[type=number]{width:56px}
 .mute{color:var(--mute)}
@@ -154,30 +183,30 @@ body.panning,body.panning *{cursor:grabbing!important;user-select:none}
 #availTbl thead th{position:sticky;top:0;background:var(--head);z-index:2;font-weight:600}
 #availTbl thead tr:nth-child(2) th{top:22px}
 #availTbl thead th.we{color:var(--mute);font-weight:400}
-#availTbl .pn{position:sticky;left:0;background:#fff;z-index:1;text-align:left;min-width:190px;padding:0 6px}
+#availTbl .pn{position:sticky;left:0;background:var(--bg);z-index:1;text-align:left;min-width:190px;padding:0 6px}
 #availTbl thead .pn{z-index:3;background:var(--head)}
 #availTbl td.c{min-width:40px;cursor:pointer}
 #availTbl.wk td.c{min-width:56px}
-#availTbl td.free{color:#b3b8c2}
+#availTbl td.free{color:var(--om)}
 #availTbl td.part{background:var(--part)}
 #availTbl td.full{background:var(--full)}
 #availTbl td.over{background:var(--over);font-weight:600}
 #availTbl td.off{background:var(--off)}
 #availTbl td.cur{outline:2px solid var(--cur);outline-offset:-2px}
-.badge{display:inline-block;padding:0 5px;border-radius:8px;background:var(--over);color:#7f1d1d;font-size:10px;margin-left:4px}
-#availDetail{height:150px;flex:none;overflow:auto;border-top:1px solid var(--line2);padding:6px 10px;background:#fafbfc}
+.badge{display:inline-block;padding:0 5px;border-radius:8px;background:var(--over);color:var(--badge);font-size:10px;margin-left:4px}
+#availDetail{height:150px;flex:none;overflow:auto;border-top:1px solid var(--line2);padding:6px 10px;background:var(--panel)}
 
 #status{flex:none;display:flex;gap:10px;padding:2px 8px;border-top:1px solid var(--line2);background:var(--head);color:var(--mute);white-space:nowrap;overflow:hidden}
-#status .err{color:#b91c1c}
+#status .err{color:var(--red2)}
 #statusR{margin-left:auto}
 
-dialog{border:1px solid var(--line2);border-radius:6px;padding:12px 14px;min-width:460px;box-shadow:0 10px 30px rgba(0,0,0,.2)}
+dialog{background:var(--pop);color:var(--fg);border:1px solid var(--line2);border-radius:6px;padding:12px 14px;min-width:460px;box-shadow:0 10px 30px rgba(0,0,0,.2)}
 dialog h3{margin:0 0 8px;font-size:14px}
 dialog h4{margin:10px 0 4px;font-size:12px}
 .frm{display:grid;grid-template-columns:150px 1fr;gap:4px 8px;align-items:center}
 .frm textarea{min-height:56px;resize:vertical}
 .btns{display:flex;justify-content:flex-end;gap:6px;margin-top:10px}
-.dlgerr{color:#b91c1c;min-height:16px;margin-top:6px}
+.dlgerr{color:var(--red2);min-height:16px;margin-top:6px}
 .wd{display:flex;gap:8px}
 #selftest{position:fixed;right:8px;bottom:30px;z-index:9;background:#111;color:#e5e7eb;padding:8px;font:11px Consolas,monospace;max-height:60vh;overflow:auto}
 
@@ -240,6 +269,7 @@ dialog h4{margin:10px 0 4px;font-size:12px}
     <button id="bCsvA" title="Export daily allocation per person to CSV">Allocation CSV</button>
     <button id="bImg" title="Save the Gantt chart for a date range as an image (PNG or SVG)">Image&hellip;</button>
     <button id="bPrint">Print</button>
+    <select id="theme" title="Theme. System follows the light or dark setting of the operating system."><option value="system">System theme</option><option value="light">Light theme</option><option value="dark">Dark theme</option></select>
     <button id="bAbout" title="Version and license">About</button>
   </div>
   <span id="fileInfo"></span>
@@ -294,7 +324,7 @@ dialog h4{margin:10px 0 4px;font-size:12px}
     <div class="vbar">
       <label>Scale <select id="availZoom"><option value="day">Days</option><option value="week">Weeks</option></select></label>
       <span class="mute">Cell = allocated / available hours</span>
-      <span class="lg"><i style="background:#fff"></i>Free</span>
+      <span class="lg"><i style="background:var(--bg)"></i>Free</span>
       <span class="lg"><i style="background:var(--part)"></i>Part allocated</span>
       <span class="lg"><i style="background:var(--full)"></i>Fully allocated</span>
       <span class="lg"><i style="background:var(--over)"></i>Over-allocated</span>
@@ -441,6 +471,16 @@ const fmtH=h=>String(Math.round(h*100)/100);
 /* barNames: show the task names on the timeline bars (a display setting kept in this browser) */
 let barNames=false;
 try{ barNames=localStorage.getItem('gantry.barNames')==='1'; }catch(e){}
+/* theme: 'system' (follows the operating system), 'light' or 'dark' (a display setting kept in this browser) */
+let theme='system';
+try{ theme=localStorage.getItem('gantry.theme')||'system'; }catch(e){}
+const darkMQ=matchMedia('(prefers-color-scheme: dark)');
+function applyTheme(){
+  document.documentElement.dataset.theme=theme==='dark'||(theme==='system'&&darkMQ.matches)?'dark':'light';
+  /* in the app, the title bar of the window follows the theme too */
+  if(APP) appCall('set_theme',{theme:theme==='system'?null:theme}).catch(()=>{});
+}
+darkMQ.addEventListener('change',()=>{ if(theme==='system') applyTheme(); });
 /* width in px of a bar name, measured with the font of the bar text */
 const nameCanvas=document.createElement('canvas').getContext('2d');
 const textW=s=>{ nameCanvas.font='600 10px Segoe UI, system-ui, sans-serif'; return nameCanvas.measureText(s).width; };
@@ -1011,7 +1051,7 @@ function renderChart(){
    exp: for the image export, without the selection, the drag handles and the blank row */
 function bodySvg(rs,a,b,exp){
   const x0=xN(a), x9=xN(b+1), H=(rs.length+(exp?0:1))*RH, dw=V.dw;
-  let s=`<defs><marker id="ah" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L6,3L0,6z" class="ahd"/></marker><marker id="ahc" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L6,3L0,6z" fill="#dc2626"/></marker><marker id="ahl" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L6,3L0,6z" fill="#16a34a"/></marker><pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="#ede9fe"/><rect width="2" height="5" fill="#7c3aed"/></pattern></defs>`;
+  let s=`<defs><marker id="ah" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L6,3L0,6z" class="ahd"/></marker><marker id="ahc" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L6,3L0,6z" class="ahc"/></marker><marker id="ahl" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L6,3L0,6z" class="ahl"/></marker><pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" class="hb"/><rect width="2" height="5" class="hf"/></pattern></defs>`;
   if(zoom!=='month') for(let n=a;n<=b;n++) if(!isWork(n)) s+=`<rect class="nw" x="${xN(n)}" y="0" width="${dw}" height="${H}"/>`;
   const gk=UNIT_KEY[zoom==='day'?'week':'month'];
   for(let n=a+1;n<=b;n++) if(gk(n)!==gk(n-1)) s+=`<line class="vl" x1="${xN(n)}" x2="${xN(n)}" y1="0" y2="${H}"/>`;
@@ -1969,6 +2009,12 @@ function bind(){
   on('#bdSel',()=>{ const l=new Set(); for(const t of selTasks()) for(const id of descendants(t.id)) l.add(byId.get(id)); $('#baseDlg').close(); setBaseline([...l]); });
   on('#bdClear',()=>{ $('#baseDlg').close(); if(!confirm('Clear the baseline of all tasks?')) return; change(()=>{ for(const t of doc.tasks) delete t.baseline; delete doc.project.baselineDate; }); setMsg('Baseline cleared.'); });
   on('#bdClose',()=>$('#baseDlg').close());
+  $('#theme').value=theme;
+  $('#theme').addEventListener('change',e=>{
+    theme=e.target.value;
+    try{ localStorage.setItem('gantry.theme',theme); }catch(err){}
+    applyTheme(); $('#gridPane').focus();
+  });
   $('#barNames').checked=barNames;
   $('#barNames').addEventListener('change',e=>{
     barNames=e.target.checked;
@@ -2362,7 +2408,7 @@ function init(){
   if(!doc) doc=newDoc();
   else if(canWrite) idbGet('handle').then(h=>h||idbGet('handle','techproject')).then(h=>{ if(h&&h.name===fileName&&!fileHandle){ setHandle(h); updateTitle(); } });
   normalize(); if(normNote){ msg=normNote; msgBad=true; dirty=true; normNote=null; }
-  renderGridHead(); bind(); renderAll();
+  renderGridHead(); bind(); renderAll(); applyTheme();
   $('#gridPane').focus();
   if(APP){
     /* the app asks the page before the window closes, because beforeunload cannot stop the close in the app */

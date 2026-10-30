@@ -114,6 +114,17 @@ fn set_title(window: WebviewWindow, title: String) {
     let _ = window.set_title(&title);
 }
 
+/* the title bar follows the theme of the page; None follows the operating system */
+#[tauri::command]
+fn set_theme(window: WebviewWindow, theme: Option<String>) {
+    let t = match theme.as_deref() {
+        Some("dark") => Some(tauri::Theme::Dark),
+        Some("light") => Some(tauri::Theme::Light),
+        _ => None,
+    };
+    let _ = window.set_theme(t);
+}
+
 #[tauri::command]
 fn guard_close() {
     GUARD_CLOSE.store(true, Ordering::SeqCst);
@@ -139,6 +150,7 @@ fn main() {
             write_bytes,
             startup_path,
             set_title,
+            set_theme,
             guard_close,
             quit
         ])
