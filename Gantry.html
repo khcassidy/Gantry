@@ -126,6 +126,15 @@ body.panning,body.panning *{cursor:grabbing!important;user-select:none}
 .pinm line{stroke:var(--pin);stroke-width:1.5}
 .pinm circle{fill:var(--pin)}
 .calpop{position:fixed;z-index:50;background:var(--pop);border:1px solid var(--line2);border-radius:6px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:6px;user-select:none}
+/* the Open menu */
+.menu{position:fixed;z-index:50;min-width:260px;max-width:460px;background:var(--pop);border:1px solid var(--line2);border-radius:6px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:4px 0;user-select:none}
+.menu .mi{display:flex;gap:10px;align-items:baseline;width:100%;height:auto;min-height:22px;padding:3px 10px;border:0;border-radius:0;background:none;text-align:left}
+.menu .mi:hover{background:var(--hover)}
+.menu .mi .k,.menu .mi .p{margin-left:auto;color:var(--mute);font-size:11px}
+.menu .mi .p{white-space:nowrap}
+.menu .mh{padding:4px 10px 2px;color:var(--mute);font-size:11px}
+.menu .mn{padding:3px 10px;color:var(--mute);font-style:italic;white-space:normal;max-width:320px}
+.menu hr{border:0;border-top:1px solid var(--line);margin:4px 0}
 .cph{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px}
 .cph button,.cpf button{height:20px;padding:0 8px}
 .cpg{display:grid;grid-template-columns:repeat(7,26px);gap:1px;text-align:center}
@@ -229,7 +238,7 @@ dialog h4{margin:10px 0 4px;font-size:12px}
   <span class="brand">Gantry</span>
   <div class="grp">
     <button id="bNew" title="New plan">New</button>
-    <button id="bOpen" title="Open plan (Ctrl+O)">Open</button>
+    <button id="bOpen" title="Open a plan or a recent plan (Ctrl+O opens the file dialog)" aria-haspopup="menu">Open &#9662;</button>
     <button id="bSave" title="Save (Ctrl+S)">Save</button>
     <button id="bSaveAs" title="Save as (Ctrl+Shift+S)">Save as</button>
   </div>
@@ -1777,7 +1786,68 @@ const DL_NOTE='This browser cannot write to a file that you choose, so the file 
 function idb(name='gantry'){ return new Promise((res,rej)=>{ const r=indexedDB.open(name,1); r.onupgradeneeded=()=>r.result.createObjectStore('kv'); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }); }
 async function idbSet(k,v){ try{ const db=await idb(); await new Promise((res,rej)=>{ const tx=db.transaction('kv','readwrite'); tx.objectStore('kv').put(v,k); tx.oncomplete=res; tx.onerror=()=>rej(tx.error); }); }catch(e){} }
 async function idbGet(k,name){ try{ const db=await idb(name); return await new Promise((res,rej)=>{ const q=db.transaction('kv').objectStore('kv').get(k); q.onsuccess=()=>res(q.result); q.onerror=()=>rej(q.error); }); }catch(e){ return null; } }
-function setHandle(h){ fileHandle=h; if(canWrite) idbSet('handle',h); }
+function setHandle(h){ fileHandle=h; if(canWrite) idbSet('handle',h); if(h) addRecent(h); }
+
+/* ---------- recent plans ----------
+   Up to 10 plans in IndexedDB, the last opened first. An entry is {name,at,path} in the app,
+   or {name,at,handle} in Edge and Chrome. Firefox cannot open a file again without the dialog, so it has no list. */
+const RECENT_MAX=10;
+const canRecent=!!APP||!!window.showOpenFilePicker;
+async function getRecent(){ const l=await idbGet('recent'); return Array.isArray(l)?l:[]; }
+async function addRecent(h){
+  if(!canRecent) return;
+  const keep=[];
+  for(const r of await getRecent()){
+    let same=false;
+    try{ same=h.path?r.path===h.path:!!(r.handle&&await r.handle.isSameEntry(h)); }catch(e){}
+    if(!same) keep.push(r);
+  }
+  const e=h.path?{name:h.name,path:h.path,at:Date.now()}:{name:h.name,handle:h,at:Date.now()};
+  await idbSet('recent',[e,...keep].slice(0,RECENT_MAX));
+}
+async function removeRecent(r){ await idbSet('recent',(await getRecent()).filter(x=>!(x.at===r.at&&x.name===r.name))); }
+async function openRecent(r){
+  if(dirty&&!confirm('Discard the unsaved changes?')) return;
+  const gone=m=>{ if(confirm(`Cannot open ${r.name}: ${m}\n\nRemove it from the list of recent plans?`)) removeRecent(r); };
+  if(r.path){
+    try{ const x=await appCall('read_plan',{path:r.path}); loadText(x.text,x.name,{path:x.path,name:x.name}); }
+    catch(e){ gone(e.message||e); }
+    return;
+  }
+  const h=r.handle;
+  try{
+    if((await h.queryPermission({mode:'readwrite'}))!=='granted'&&(await h.requestPermission({mode:'readwrite'}))!=='granted') return setMsg('No permission to open '+r.name+'.',true);
+    const f=await h.getFile(); loadText(await f.text(),f.name,h);
+  }catch(e){
+    if(e.name==='NotFoundError') gone('the file is not there any more.');
+    else if(e.name==='SecurityError'||e.name==='NotAllowedError') setMsg('The browser did not allow the open. Click the plan in the list again.',true);
+    else alert('Cannot open the file: '+e.message);
+  }
+}
+/* the folder of a path, cut at the start when it is long */
+const dirOf=p=>{ const d=p.replace(/[\\/][^\\/]*$/,''); return d.length>48?'…'+d.slice(-47):d; };
+const fmtWhen=t=>{ const d=new Date(t), z=n=>String(n).padStart(2,'0'); return `${String(d.getFullYear()).slice(2)}-${z(d.getMonth()+1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`; };
+function closeOpenMenu(){ const m=$('#openMenu'); if(m) m.remove(); }
+async function openMenu(){
+  if($('#openMenu')) return closeOpenMenu();
+  const list=canRecent?await getRecent():[];
+  const m=document.createElement('div'); m.id='openMenu'; m.className='menu'; m.setAttribute('role','menu');
+  let s=`<button class="mi" data-a="open">Open&hellip;<span class="k">Ctrl+O</span></button><hr><div class="mh">Recent plans</div>`;
+  if(!canRecent) s+=`<div class="mn">This browser cannot open a file again without the file dialog. Edge, Chrome and the Gantry app keep a list of recent plans.</div>`;
+  else if(!list.length) s+=`<div class="mn">No recent plans.</div>`;
+  else s+=list.map((r,i)=>`<button class="mi" data-i="${i}" title="${esc(r.path||r.name)}"><span>${esc(r.name)}</span><span class="p">${esc(r.path?dirOf(r.path):fmtWhen(r.at))}</span></button>`).join('')
+    +`<hr><button class="mi" data-a="clear">Clear the list</button>`;
+  m.innerHTML=s; document.body.appendChild(m);
+  const b=$('#bOpen').getBoundingClientRect();
+  m.style.left=Math.max(4,Math.min(b.left,innerWidth-m.offsetWidth-4))+'px'; m.style.top=(b.bottom+2)+'px';
+  m.addEventListener('click',e=>{
+    const it=e.target.closest('.mi'); if(!it) return;
+    closeOpenMenu();
+    if(it.dataset.a==='open') openFile();
+    else if(it.dataset.a==='clear'){ idbSet('recent',[]); setMsg('Cleared the list of recent plans.'); }
+    else openRecent(list[+it.dataset.i]);
+  });
+}
 async function save(){
   if(APP&&fileHandle&&fileHandle.path){
     try{ await appCall('write_text',{path:fileHandle.path,text:serialize()}); markSaved(); }
@@ -1986,7 +2056,11 @@ async function exportImage(how){
 /* ---------- events ---------- */
 function bind(){
   const on=(id,fn)=>$(id).addEventListener('click',fn);
-  on('#bNew',newPlan); on('#bOpen',openFile); on('#bSave',save); on('#bSaveAs',saveAs);
+  on('#bNew',newPlan); on('#bOpen',openMenu);
+  /* the Open menu closes on a click outside it, on Escape, and when the window changes size */
+  document.addEventListener('mousedown',e=>{ if(!e.target.closest('#openMenu,#bOpen')) closeOpenMenu(); },true);
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&$('#openMenu')){ e.stopPropagation(); closeOpenMenu(); } },true);
+  window.addEventListener('resize',closeOpenMenu); on('#bSave',save); on('#bSaveAs',saveAs);
   on('#bUndo',undo); on('#bRedo',redo);
   on('#bIns',insertTask); on('#bDel',()=>deleteTask()); on('#bInd',indent); on('#bOut',outdent);
   on('#bUp',()=>moveTask(-1)); on('#bDown',()=>moveTask(1)); on('#bLink',linkTask); on('#bUnlink',unlinkTask);

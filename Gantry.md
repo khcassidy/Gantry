@@ -80,6 +80,11 @@ The tool keeps an auto-save copy in the browser. If the browser closes before yo
 - **Baseline and variance.** Click **Baseline…** to save the current dates of all tasks, or of the selected tasks, as the baseline. The **Baseline** tickbox shows a thin grey bar for the baseline under each task bar, and adds a **Var.** column: the finish variance in working days. + (red) is later than the baseline, − (green) is earlier. The tooltip also gives the start variance. To start again, set the baseline again or clear it.
 - **Availability view.** One row for each person, one column for each day or week. Each cell shows allocated hours / available hours. Click a cell to see the tasks.
 - **Files.** Open, Save, Save as (`.ganprj` plan files). Open also accepts the `.json` plans of TechProject. Export of tasks and of the daily allocation to CSV for Excel. Print of the Gantt view.
+- **Recent plans.** **Open ▾** shows a menu: **Open…** (the file dialog) and a list of the last 10 plans that you opened or saved. Click a plan to open it again. **Clear the list** removes all plans from the list, but not from the disk. Ctrl+O still opens the file dialog directly.
+  - In the app, the list shows the folder of each plan.
+  - In Edge and Chrome, the browser can ask one time for permission to open the file again.
+  - Firefox cannot open a file again without the file dialog, so it has no list.
+  - If a plan is not there any more, Gantry asks to remove it from the list.
 - **About.** The **About** button shows the version, the copyright and the license.
 - **Theme.** The theme button on the toolbar (a half-filled circle, before **About**) has 3 settings. Each click goes to the next setting: System → Light → Dark → System. **System** follows the light or dark setting of Windows or Linux. **Light** and **Dark** stay the same always. The tooltip and the status bar show the current setting. The browser keeps this setting. Print and the image export always use the light colors.
 - **Undo and redo.**
