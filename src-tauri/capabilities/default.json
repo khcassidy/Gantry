@@ -1,0 +1,6 @@
+{
+  "identifier": "default",
+  "description": "The main window: events (close question, file drop) and the basic window functions",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}

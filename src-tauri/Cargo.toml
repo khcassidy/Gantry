@@ -1,0 +1,24 @@
+[package]
+name = "gantry"
+version = "2.0.0"
+description = "Gantry: plan projects with a Gantt chart"
+authors = ["khcassidy"]
+license = "MIT"
+edition = "2021"
+rust-version = "1.77.2"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+serde = { version = "1", features = ["derive"] }
+
+# A small, fast exe
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true

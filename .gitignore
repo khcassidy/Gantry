@@ -1,3 +1,8 @@
 # Local files that are not part of Gantry
 *.7z
 TestProject*.json
+
+# Tauri build output; the icons are made from src-tauri/app-icon.png at build time
+src-tauri/target/
+src-tauri/gen/
+src-tauri/icons/

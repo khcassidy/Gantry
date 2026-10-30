@@ -21,6 +21,20 @@ A dense Gui
 | `sample-project.ganprj` | A sample plan. Use **Open** to load it. |
 | `Open Gantry in Edge.cmd` | Double-click to open the tool in Edge, also when another browser is the default. |
 
+## Desktop app
+
+Gantry is also a desktop app: `Gantry-windows-x64.exe` for Windows and `Gantry-linux-x86_64.AppImage` for Linux. The app shows the same `Gantry.html` in its own window. It does not need an install.
+
+- **Get the app.** On GitHub, open **Actions**, then the last **Build** run. Download the files under **Artifacts**. A tag such as `v2.0.0` also makes a release with the two files.
+- **Windows.** The `.exe` uses WebView2, the Edge engine that Windows 11 has. Windows can show "Windows protected your PC" at the first start, because the `.exe` has no code signature. Click **More info**, then **Run anyway**.
+- **Linux.** Make the AppImage executable (`chmod +x Gantry-linux-x86_64.AppImage`), then start it.
+- **Files.** Open and Save use the dialogs of the operating system. **Save** writes to the same file each time. Exports (CSV, SVG, PNG) also open a save dialog.
+- **Open a plan.** Drop a plan file on the window or on `Gantry.exe`, or use **Open with** in the file explorer.
+- **Close.** With unsaved changes, Gantry asks before the window closes.
+- **Version.** The version is in 3 places: `APP_VERSION` in `Gantry.html`, and `version` in `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`. Change all 3 for a new version.
+
+The app code is in `src-tauri/`. The build is in `.github/workflows/build.yml`. The icon comes from `src-tauri/app-icon.png`.
+
 ## Plan files
 
 - A plan file has the extension `.ganprj`. The content is JSON text.

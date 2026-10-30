@@ -1092,6 +1092,7 @@ function renderStatus(){
 }
 function updateTitle(){
   document.title=(dirty?'• ':'')+fileName+' – Gantry';
+  if(APP) appCall('set_title',{title:document.title}).catch(()=>{});
   const fi=$('#fileInfo');
   fi.textContent=doc.project.name+' · '+fileName+(dirty?' (unsaved)':'')+(canWrite?'':' · download mode');
   fi.title=canWrite?(fileHandle?'Save writes to '+fileName:'Save asks for a file (Save as)'):DL_NOTE;
@@ -1704,6 +1705,11 @@ function loadText(txt,name,h){
 }
 async function openFile(){
   if(dirty&&!confirm('Discard the unsaved changes?')) return;
+  if(APP){
+    try{ const r=await appCall('pick_open'); if(r) loadText(r.text,r.name,{path:r.path,name:r.name}); }
+    catch(e){ alert('Cannot open the file: '+(e.message||e)); }
+    return;
+  }
   if(window.showOpenFilePicker){
     try{ const [h]=await showOpenFilePicker({types:FT}); const f=await h.getFile(); loadText(await f.text(),f.name,h); }
     catch(e){ if(e.name!=='AbortError') alert('Cannot open the file: '+e.message); }
@@ -1711,8 +1717,18 @@ async function openFile(){
 }
 async function writeHandle(h){ const w=await h.createWritable(); await w.write(serialize()); await w.close(); }
 function markSaved(){ dirty=false; autosaveNow(); updateTitle(); setMsg('Saved '+fileName); }
+/* In the Gantry desktop app (Tauri), files go through the app: native dialogs and direct writes. The handle is {path,name}. */
+const APP=window.__TAURI__&&window.__TAURI__.core?window.__TAURI__:null;
+const appCall=(cmd,args)=>APP.core.invoke(cmd,args);
+/* open a plan from a path: a file dropped on the window or on Gantry.exe */
+async function openPath(path){
+  if(dirty&&!confirm('Discard the unsaved changes?')) return;
+  try{ const r=await appCall('read_plan',{path}); loadText(r.text,r.name,{path:r.path,name:r.name}); }
+  catch(e){ alert('Cannot open the file: '+(e.message||e)); }
+}
 /* Edge and Chrome can write to a chosen file (File System Access API). Firefox cannot: there, a save is a download. */
-const canWrite=!!window.showSaveFilePicker;
+const canWrite=!!APP||!!window.showSaveFilePicker;
+const DL_WORD=APP?'Saved':'Downloaded';
 /* A download of a plan uses a neutral type, so that the browser does not add .json after .ganprj */
 const PLAN_TYPE='application/octet-stream';
 const DL_NOTE='This browser cannot write to a file that you choose, so the file goes to the downloads folder. To save to the same file each time, open Gantry in Edge or Chrome.';
@@ -1723,6 +1739,11 @@ async function idbSet(k,v){ try{ const db=await idb(); await new Promise((res,re
 async function idbGet(k,name){ try{ const db=await idb(name); return await new Promise((res,rej)=>{ const q=db.transaction('kv').objectStore('kv').get(k); q.onsuccess=()=>res(q.result); q.onerror=()=>rej(q.error); }); }catch(e){ return null; } }
 function setHandle(h){ fileHandle=h; if(canWrite) idbSet('handle',h); }
 async function save(){
+  if(APP&&fileHandle&&fileHandle.path){
+    try{ await appCall('write_text',{path:fileHandle.path,text:serialize()}); markSaved(); }
+    catch(e){ alert('Cannot save the file: '+(e.message||e)); }
+    return;
+  }
   if(fileHandle&&fileHandle.createWritable){
     try{
       if(fileHandle.queryPermission&&(await fileHandle.queryPermission({mode:'readwrite'}))!=='granted'&&(await fileHandle.requestPermission({mode:'readwrite'}))!=='granted') return setMsg('No permission to write to '+fileName+'. Use Save as.',true);
@@ -1735,6 +1756,13 @@ async function save(){
   setMsg(`Downloaded ${fileName}. ${DL_NOTE}`);
 }
 async function saveAs(){
+  if(APP){
+    try{
+      const p=await appCall('pick_save',{name:baseName()+'.ganprj'}); if(!p) return;
+      await appCall('write_text',{path:p.path,text:serialize()}); setHandle(p); fileName=p.name; markSaved();
+    }catch(e){ alert('Cannot save the file: '+(e.message||e)); }
+    return;
+  }
   if(canWrite){
     try{ const h=await showSaveFilePicker({suggestedName:baseName()+'.ganprj',types:FT_SAVE}); await writeHandle(h); setHandle(h); fileName=h.name; markSaved(); }
     catch(e){ if(e.name!=='AbortError') alert('Cannot save the file: '+e.message); }
@@ -1753,21 +1781,31 @@ function newPlan(){
   sel={row:0,col:'name',anchor:0}; selPerson=null; availSel=null;
   autosaveNow(); renderAll(); setMsg('New plan');
 }
-function download(name,text,type){
+/* In a browser, a download. In the app, a save dialog. The result is false when the user cancels or the write fails. */
+async function download(name,text,type){
+  if(APP){
+    try{
+      const p=await appCall('pick_save',{name}); if(!p) return false;
+      if(typeof text==='string') await appCall('write_text',{path:p.path,text});
+      else await appCall('write_bytes',{path:p.path,data:Array.from(new Uint8Array(await text.arrayBuffer()))});
+      return true;
+    }catch(e){ alert('Cannot save the file: '+(e.message||e)); return false; }
+  }
   const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([text],{type})); a.download=name;
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  return true;
 }
 const baseName=()=>fileName.replace(PLAN_RE,'')||'plan';
 function csv(rs){ return '﻿'+rs.map(r=>r.map(v=>{v=String(v??'');return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(',')).join('\r\n'); }
-function exportTasks(){
+async function exportTasks(){
   const out=[['ID','WBS','Level','Name','Summary','Milestone','Duration (days)','Duration (h)','Start','Start set by','Finish','Predecessors','Resources','% Complete','Work (h)','Extend for time off','Time-off delay (days)','Warnings','Total slack (days)','Critical','Baseline start','Baseline finish','Finish variance (days)','Notes']];
   for(const t of doc.tasks){
     const f=info.get(t.id), r=sched.get(t.id);
     out.push([f.num,f.wbs,f.level+1,t.name,f.summary?'Yes':'No',t.milestone&&!f.summary?'Yes':'No',fmtH(f.summary?(r.f-r.s)/DAYH:leafDays(t)),fmtH(f.summary?r.f-r.s:leafDays(t)*DAYH),n2d(workDay(r.sd)),{pin:'Pinned date',pred:'Predecessor',proj:'Project start'}[startKind(t)]||'',n2d(workDay(r.fd)),predText(t),resText(t.id),f.summary?f.pct:(t.percentComplete||0),fmtH(taskWork(t.id)),cellText(t,'ext'),r.extDays?fmtH(r.extDays):'',(taskWarn.get(t.id)||[]).join('; '),fmtH((slack.get(t.id)||0)/DAYH),isCrit(t.id)?'Yes':'No',t.baseline?t.baseline.start:'',t.baseline?t.baseline.finish:'',t.baseline?finishVar(t):'',t.notes||'']);
   }
-  download(baseName()+'-tasks.csv',csv(out),'text/csv'); setMsg('Exported tasks CSV');
+  if(await download(baseName()+'-tasks.csv',csv(out),'text/csv')) setMsg('Exported tasks CSV');
 }
-function exportAlloc(){
+async function exportAlloc(){
   const alloc=allocation(), [a,b]=availRange(1);
   const out=[['Person','Role','Date','Day','Available (h)','Allocated (h)','Over (h)','Tasks']];
   for(const p of doc.people){
@@ -1778,7 +1816,7 @@ function exportAlloc(){
       out.push([p.name,p.role,n2d(n),DOW[dow(n)],fmtH(av),fmtH(al),fmtH(Math.max(0,al-av)),c?c.items.map(i=>info.get(i.id).num+' '+byId.get(i.id).name+' ('+fmtH(i.h)+'h)').join('; '):'']);
     }
   }
-  download(baseName()+'-allocation.csv',csv(out),'text/csv'); setMsg('Exported allocation CSV');
+  if(await download(baseName()+'-allocation.csv',csv(out),'text/csv')) setMsg('Exported allocation CSV');
 }
 
 /* ---------- image export ---------- */
@@ -1887,7 +1925,7 @@ function imgFromDlg(){
 async function exportImage(how){
   const im=imgFromDlg(); if(!im) return;
   const name=`${baseName()}-gantt-${fmtD(imgRange[0])}-to-${fmtD(imgRange[1])}`;
-  if(how==='svg'){ download(name+'.svg',im.svg,'image/svg+xml'); $('#imgDlg').close(); setMsg(`Downloaded ${name}.svg`); return; }
+  if(how==='svg'){ if(await download(name+'.svg',im.svg,'image/svg+xml')){ $('#imgDlg').close(); setMsg(`${DL_WORD} ${name}.svg`); } return; }
   const png=svgToPng(im);
   if(how==='copy'){
     try{
@@ -1901,7 +1939,7 @@ async function exportImage(how){
     }
     return;
   }
-  try{ download(name+'.png',await png,'image/png'); $('#imgDlg').close(); setMsg(`Downloaded ${name}.png`); }
+  try{ if(await download(name+'.png',await png,'image/png')){ $('#imgDlg').close(); setMsg(`${DL_WORD} ${name}.png`); } }
   catch(e){ $('#idErr').textContent=e.message; }
 }
 
@@ -2326,6 +2364,15 @@ function init(){
   normalize(); if(normNote){ msg=normNote; msgBad=true; dirty=true; normNote=null; }
   renderGridHead(); bind(); renderAll();
   $('#gridPane').focus();
+  if(APP){
+    /* the app asks the page before the window closes, because beforeunload cannot stop the close in the app */
+    APP.event.listen('gantry-close',()=>{ autosaveNow(); if(!dirty||confirm('Close Gantry and discard the unsaved changes?')) appCall('quit'); })
+      .then(()=>appCall('guard_close')).catch(()=>{});
+    APP.event.listen('tauri://drag-drop',e=>{ const p=e.payload&&e.payload.paths&&e.payload.paths[0]; if(p) openPath(p); }).catch(()=>{});
+    /* a plan file given at the start: dropped on Gantry.exe, or "Open with" */
+    appCall('startup_path').then(p=>{ if(p) openPath(p); }).catch(()=>{});
+    updateTitle();
+  }
   if(location.hash==='#selftest') selfTest();
 }
 init();

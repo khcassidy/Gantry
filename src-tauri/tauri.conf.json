@@ -1,0 +1,43 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Gantry",
+  "mainBinaryName": "Gantry",
+  "version": "2.0.0",
+  "identifier": "com.khcassidy.gantry",
+  "build": {
+    "frontendDist": ["../Gantry.html"]
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "label": "main",
+        "title": "Gantry",
+        "url": "Gantry.html",
+        "width": 1400,
+        "height": 900,
+        "minWidth": 800,
+        "minHeight": 500,
+        "maximized": true
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["appimage"],
+    "publisher": "khcassidy",
+    "copyright": "Copyright (c) 2026 khcassidy",
+    "category": "Productivity",
+    "shortDescription": "Plan projects with a Gantt chart",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.ico",
+      "icons/icon.png"
+    ]
+  }
+}
