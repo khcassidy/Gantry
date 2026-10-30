@@ -240,6 +240,7 @@ dialog h4{margin:10px 0 4px;font-size:12px}
     <button id="bCsvA" title="Export daily allocation per person to CSV">Allocation CSV</button>
     <button id="bImg" title="Save the Gantt chart for a date range as an image (PNG or SVG)">Image&hellip;</button>
     <button id="bPrint">Print</button>
+    <button id="bAbout" title="Version and license">About</button>
   </div>
   <span id="fileInfo"></span>
 </header>
@@ -365,10 +366,46 @@ dialog h4{margin:10px 0 4px;font-size:12px}
   <div class="btns"><button id="idCancel">Cancel</button><button id="idSvg" title="A vector image: sharp at all sizes, no size limit">Save SVG</button><button id="idCopy" title="Copy a PNG image to the clipboard">Copy</button><button id="idPng">Save PNG</button></div>
 </dialog>
 
+<dialog id="aboutDlg">
+  <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+    <img id="abLogo" alt="" style="height:36px;width:auto">
+    <div><h3 style="margin:0">Gantry</h3><div class="mute">Version <span id="abVer"></span></div></div>
+  </div>
+  <p style="margin:0 0 8px;max-width:460px">A tool to plan projects with a Gantt chart. It works offline in one HTML file.</p>
+  <p style="margin:0 0 8px">Copyright &copy; 2026 khcassidy. Gantry was called TechProject before.</p>
+  <h4>License (MIT)</h4>
+  <p class="mute" style="margin:0 0 6px;max-width:460px">You can use, copy, change and share Gantry. Each copy must keep the copyright line and this license text.</p>
+  <pre id="abLic" style="margin:0;max-width:460px;max-height:200px;overflow:auto;white-space:pre-wrap;font:11px Consolas,monospace;background:var(--head);border:1px solid var(--line2);padding:6px"></pre>
+  <div class="btns"><button id="abClose">Close</button></div>
+</dialog>
+
 <input type="file" id="fileInput" accept=".ganprj,.json,application/json" hidden>
 
 <script>
 'use strict';
+/* Gantry. Copyright (c) 2026 khcassidy. MIT License: see LICENSE_TEXT below, or the About button in the tool. */
+const APP_VERSION='2.0';
+const LICENSE_TEXT=`MIT License
+
+Copyright (c) 2026 khcassidy
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.`;
 /* The tool was called TechProject before. Copy its settings and auto-save copy to the gantry.* keys one time. */
 try{
   if(!localStorage.getItem('gantry.migrated')){
@@ -1877,6 +1914,8 @@ function bind(){
   on('#bUp',()=>moveTask(-1)); on('#bDown',()=>moveTask(1)); on('#bLink',linkTask); on('#bUnlink',unlinkTask);
   on('#bInfo',()=>openTaskDlg(selTask()));
   on('#bProj',openProjDlg); on('#bCsvT',exportTasks); on('#bCsvA',exportAlloc);
+  on('#bAbout',()=>{ $('#abVer').textContent=APP_VERSION; $('#abLogo').src=$('#logo').src; $('#abLic').textContent=LICENSE_TEXT.replace(/([^\n])\n(?!\n)/g,'$1 '); $('#aboutDlg').showModal(); });
+  on('#abClose',()=>$('#aboutDlg').close());
   on('#bImg',openImgDlg); on('#idCancel',()=>$('#imgDlg').close());
   on('#idVis',()=>setImgRange(visRange())); on('#idAll',()=>setImgRange(projRange()));
   on('#idPng',()=>exportImage('png')); on('#idCopy',()=>exportImage('copy')); on('#idSvg',()=>exportImage('svg'));

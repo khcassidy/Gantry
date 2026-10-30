@@ -1,6 +1,8 @@
 # Gantry – project management
 
-Gantry was called TechProject before.
+Version 2.0. Gantry was called TechProject before.
+
+Copyright (c) 2026 khcassidy. Gantry has the MIT License. You can use, copy, change and share Gantry. Each copy must keep the copyright line and the license text. See [LICENSE](LICENSE). The **About** button in the tool also shows the version and the license.
 
 Simple graphical tool to plan projects in a water fall/Gantt  method.
 
@@ -63,6 +65,7 @@ The tool keeps an auto-save copy in the browser. If the browser closes before yo
 - **Baseline and variance.** Click **Baseline…** to save the current dates of all tasks, or of the selected tasks, as the baseline. The **Baseline** tickbox shows a thin grey bar for the baseline under each task bar, and adds a **Var.** column: the finish variance in working days. + (red) is later than the baseline, − (green) is earlier. The tooltip also gives the start variance. To start again, set the baseline again or clear it.
 - **Availability view.** One row for each person, one column for each day or week. Each cell shows allocated hours / available hours. Click a cell to see the tasks.
 - **Files.** Open, Save, Save as (`.ganprj` plan files). Open also accepts the `.json` plans of TechProject. Export of tasks and of the daily allocation to CSV for Excel. Print of the Gantt view.
+- **About.** The **About** button shows the version, the copyright and the license.
 - **Undo and redo.**
 
 ## Rules
@@ -170,7 +173,7 @@ To tick the box on many tasks at once, select the rows (Shift+click or Ctrl+A). 
 
 Open `Gantry.html#selftest` in the browser. The tool runs its scheduling and availability checks and shows the result in the lower-right corner.
 
-## Limits of version 1
+## Limits
 
 - A link made by a drag of a bar is always finish-to-start. To change the type, edit the Predecessors cell, for example `8SS`.
 - Slack counts a link to or from a summary task as a link to or from each of its child tasks. For SS and SF links from a summary task, the slack can be a little too small.
