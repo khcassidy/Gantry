@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "project": {
+    "name": "Sample ERP rollout",
+    "start": "2026-11-02",
+    "workDays": [1, 2, 3, 4, 5],
+    "holidays": [
+      { "date": "2026-12-25", "note": "Christmas Day" },
+      { "date": "2026-12-28", "note": "Boxing Day (substitute)" },
+      { "date": "2027-01-01", "note": "New Year's Day" }
+    ]
+  },
+  "people": [
+    { "id": "p1", "name": "Anna", "role": "Project manager", "hoursPerDay": 8, "exceptions": [] },
+    { "id": "p2", "name": "Ben", "role": "Developer", "hoursPerDay": 8,
+      "exceptions": [
+        { "date": "2026-11-23", "hours": 0, "note": "Leave" },
+        { "date": "2026-11-24", "hours": 0, "note": "Leave" }
+      ] },
+    { "id": "p3", "name": "Chloe", "role": "Developer", "hoursPerDay": 6,
+      "exceptions": [ { "date": "2026-11-13", "hours": 0, "note": "Training" } ] },
+    { "id": "p4", "name": "David", "role": "Tester", "hoursPerDay": 8, "exceptions": [] }
+  ],
+  "tasks": [
+    { "id": "t1", "parentId": null, "name": "Initiation", "start": "2026-11-02", "durationDays": 1, "milestone": false, "percentComplete": 0, "deps": [], "notes": "" },
+    { "id": "t2", "parentId": "t1", "name": "Kick-off meeting", "start": "2026-11-02", "durationDays": 0.5, "milestone": false, "percentComplete": 100, "deps": [], "notes": "" },
+    { "id": "t3", "parentId": "t1", "name": "Requirements workshops", "start": "2026-11-02", "durationDays": 2, "milestone": false, "percentComplete": 50, "deps": [ { "taskId": "t2", "type": "FS", "lagDays": 0 } ], "notes": "" },
+    { "id": "t4", "parentId": "t1", "name": "Requirements signed off", "start": "2026-11-02", "durationDays": 0, "milestone": true, "percentComplete": 0, "deps": [ { "taskId": "t3", "type": "FS", "lagDays": 0 } ], "notes": "" },
+    { "id": "t5", "parentId": null, "name": "Design", "start": "2026-11-02", "durationDays": 1, "milestone": false, "percentComplete": 0, "deps": [], "notes": "" },
+    { "id": "t6", "parentId": "t5", "name": "Solution design", "start": "2026-11-02", "durationDays": 3, "milestone": false, "percentComplete": 0, "deps": [ { "taskId": "t4", "type": "FS", "lagDays": 0 } ], "notes": "" },
+    { "id": "t7", "parentId": "t5", "name": "Data model", "start": "2026-11-02", "durationDays": 2.5, "milestone": false, "percentComplete": 0, "deps": [ { "taskId": "t4", "type": "FS", "lagDays": 0 } ], "notes": "" },
+    { "id": "t8", "parentId": "t5", "name": "Design review", "start": "2026-11-02", "durationDays": 0.5, "milestone": false, "percentComplete": 0, "deps": [ { "taskId": "t6", "type": "FS", "lagDays": 0 }, { "taskId": "t7", "type": "FS", "lagDays": 0 } ], "notes": "" },
+    { "id": "t9", "parentId": null, "name": "Build", "start": "2026-11-02", "durationDays": 1, "milestone": false, "percentComplete": 0, "deps": [], "notes": "" },
+    { "id": "t10", "parentId": "t9", "name": "Build integrations", "start": "2026-11-02", "durationDays": 8, "milestone": false, "percentComplete": 0, "deps": [ { "taskId": "t8", "type": "FS", "lagDays": 0 } ], "notes": "" },
+    { "id": "t11", "parentId": "t9", "name": "Build reports", "start": "2026-11-02", "durationDays": 6, "milestone": false, "percentComplete": 0, "deps": [ { "taskId": "t8", "type": "FS", "lagDays": 0 } ], "notes": "Ben helps half days. This over-allocates Ben." },
+    { "id": "t12", "parentId": "t9", "name": "Unit test", "start": "2026-11-02", "durationDays": 3, "milestone": false, "percentComplete": 0, "deps": [ { "taskId": "t10", "type": "FS", "lagDays": 0 } ], "notes": "Extends for Ben's leave.", "extendForTimeOff": true },
+    { "id": "t13", "parentId": null, "name": "Test", "start": "2026-11-02", "durationDays": 1, "milestone": false, "percentComplete": 0, "deps": [], "notes": "" },
+    { "id": "t14", "parentId": "t13", "name": "System test", "start": "2026-11-02", "durationDays": 5, "milestone": false, "percentComplete": 0, "deps": [ { "taskId": "t11", "type": "FS", "lagDays": 0 }, { "taskId": "t12", "type": "FS", "lagDays": 0 } ], "notes": "" },
+    { "id": "t15", "parentId": "t13", "name": "User acceptance test", "start": "2026-11-02", "durationDays": 5, "milestone": false, "percentComplete": 0, "deps": [ { "taskId": "t14", "type": "FS", "lagDays": 1 } ], "notes": "" },
+    { "id": "t16", "parentId": null, "name": "Go-live", "start": "2026-11-02", "durationDays": 0, "milestone": true, "percentComplete": 0, "deps": [ { "taskId": "t15", "type": "FS", "lagDays": 0 } ], "notes": "" }
+  ],
+  "assignments": [
+    { "taskId": "t2", "personId": "p1", "hoursPerDay": 8 },
+    { "taskId": "t2", "personId": "p2", "hoursPerDay": 8 },
+    { "taskId": "t2", "personId": "p3", "hoursPerDay": 6 },
+    { "taskId": "t3", "personId": "p1", "hoursPerDay": 8 },
+    { "taskId": "t3", "personId": "p2", "hoursPerDay": 4 },
+    { "taskId": "t6", "personId": "p2", "hoursPerDay": 8 },
+    { "taskId": "t7", "personId": "p3", "hoursPerDay": 6 },
+    { "taskId": "t8", "personId": "p1", "hoursPerDay": 8 },
+    { "taskId": "t8", "personId": "p2", "hoursPerDay": 8 },
+    { "taskId": "t10", "personId": "p2", "hoursPerDay": 8 },
+    { "taskId": "t11", "personId": "p3", "hoursPerDay": 6 },
+    { "taskId": "t11", "personId": "p2", "hoursPerDay": 4 },
+    { "taskId": "t12", "personId": "p2", "hoursPerDay": 8 },
+    { "taskId": "t14", "personId": "p4", "hoursPerDay": 8 },
+    { "taskId": "t15", "personId": "p4", "hoursPerDay": 8 },
+    { "taskId": "t15", "personId": "p1", "hoursPerDay": 4 }
+  ]
+}

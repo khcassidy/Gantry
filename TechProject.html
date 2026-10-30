@@ -1,0 +1,2279 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TechProject</title>
+<style>
+:root{
+  --bg:#fff;--fg:#1f2328;--mute:#6b7280;--line:#e5e7eb;--line2:#c9ced6;--head:#f3f5f8;
+  --sel:#e0ecff;--cur:#2563eb;--bar:#5b8def;--barB:#3b6fd6;--prog:#1e3a8a;--sum:#2d3440;--ms:#b45309;
+  --nw:#f1f2f5;--today:#e11d48;--arrow:#7b8494;
+  --ext:#7c3aed;--off:#eceef2;--part:#c7ebd0;--full:#f7dc95;--over:#f4a7a7;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font:12px/1.3 "Segoe UI",system-ui,sans-serif;color:var(--fg);background:var(--bg);display:flex;flex-direction:column;overflow:hidden}
+button,select,input,textarea{font:inherit;color:inherit}
+button,select{height:22px;padding:0 7px;border:1px solid var(--line2);background:#fff;border-radius:3px;cursor:pointer;white-space:nowrap}
+button:hover{background:#e8eefb}
+button:disabled{opacity:.45;cursor:default;background:#fff}
+input,textarea{border:1px solid var(--line2);border-radius:3px;padding:1px 4px}
+
+#toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:3px 6px;padding:3px 6px;border-bottom:1px solid var(--line2);background:var(--head);flex:none}
+#toolbar .logo{height:20px;width:auto;display:block}
+#toolbar .brand{font-weight:700;margin-right:4px}
+.grp{display:flex;gap:2px;align-items:center;padding-right:6px;border-right:1px solid var(--line2)}
+.tab.on{background:var(--cur);color:#fff;border-color:var(--cur)}
+#fileInfo{margin-left:auto;color:var(--mute)}
+
+main{flex:1;min-height:0;position:relative}
+.view{position:absolute;inset:0;display:none}
+.view.on{display:flex}
+
+/* Gantt */
+#gridPane{flex:none;width:720px;overflow-x:scroll;overflow-y:hidden;outline:none;position:relative}
+#gridInner{width:max-content;min-width:100%;user-select:none}
+.ghead,.gr{display:grid;grid-template-columns:var(--gcols)}
+.ghead{position:sticky;top:0;z-index:2;height:36px;background:var(--head);border-bottom:1px solid var(--line2)}
+.ghead>div{display:flex;align-items:flex-end;padding:0 4px 4px;font-weight:600;border-right:1px solid var(--line);overflow:hidden;position:relative}
+.cr{position:absolute;top:0;right:0;width:6px;height:100%;cursor:col-resize}
+.cr:hover,body.colrz .cr{background:rgba(37,99,235,.25)}
+body.colrz,body.colrz *{cursor:col-resize!important;user-select:none}
+.gc{height:22px;line-height:21px;padding:0 4px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;scroll-margin-top:36px;cursor:default}
+.gr.sel .gc{background:var(--sel)}
+.gc.cur{outline:2px solid var(--cur);outline-offset:-2px}
+#gridPane:not(:focus-within) .gc.cur{outline-color:#9db7ea}
+.gr.sum .gc{font-weight:600}
+.c-num,.c-wbs{color:var(--mute);text-align:right}
+.c-dur,.c-pct{text-align:right}
+.tg{display:inline-block;width:12px;cursor:pointer;color:var(--mute)}
+.msi{color:var(--ms);margin-right:3px}
+.wi{color:#dc2626;margin-right:3px;cursor:help;font-weight:400}
+.xb{display:inline-block;color:var(--ext);border:1px solid #c4b5fd;border-radius:6px;padding:0 3px;margin-right:4px;font-size:10px;line-height:13px;font-weight:600;cursor:help}
+.xf{color:var(--ext);font-weight:600}
+.c-ext{text-align:center}
+.xc{cursor:pointer;font-size:13px;color:var(--ext)}
+.warnb{stroke:#dc2626;stroke-width:2}
+.xl{fill:var(--ext);font-weight:600}
+.wl{fill:#dc2626}
+.bar.crit{fill:#ef4444;stroke:#b91c1c}
+.msd.crit{fill:#dc2626}
+.arr.crit{stroke:#dc2626;stroke-width:1.4}
+.base{fill:#9ca3af;pointer-events:auto}
+.critc{color:#dc2626;font-weight:600}
+.c-slack,.c-bvar{text-align:right}
+.late{color:#dc2626;font-weight:600}
+.early{color:#15803d}
+.bni{font-size:10px;font-weight:600;fill:#fff;pointer-events:none}
+.bno{font-weight:600;fill:#111827}
+.bns{font-weight:700;fill:#111827}
+.hatch{fill:url(#hatch);pointer-events:none}
+.hint{color:#a0a6b1;font-style:italic}
+.gc input.ed{width:100%;height:20px;border:0;outline:0;padding:0;background:#fff;font-weight:400}
+#splitter{flex:none;width:5px;cursor:col-resize;background:var(--line2);border-left:1px solid #fff}
+#chartPane{flex:1;overflow:scroll;position:relative}
+#chartHead{position:sticky;top:0;z-index:2;height:36px;background:var(--head);width:max-content}
+#chartHead svg,#chartBody svg{display:block}
+.hc{fill:var(--head);stroke:var(--line2);stroke-width:.5}
+.ht{font-size:11px;fill:var(--fg)}
+.ht.we{fill:var(--mute)}
+.nw{fill:var(--nw)}
+.vl{stroke:#dde1e7;stroke-width:1}
+.rl{stroke:#f0f1f4;stroke-width:1}
+.selr{fill:var(--sel);opacity:.7}
+.today{stroke:var(--today);stroke-width:1.5;stroke-dasharray:4 3}
+.task{cursor:move}
+#chartBody,#chartHead,#gridHead{cursor:grab}
+body.panning,body.panning *{cursor:grabbing!important;user-select:none}
+.bar{fill:var(--bar);stroke:var(--barB)}
+.prog{fill:var(--prog)}
+.hdl{fill:transparent;cursor:ew-resize}
+.task:hover .hdl{fill:rgba(0,0,0,.18)}
+.sumb{fill:var(--sum)}
+.msd{fill:var(--ms)}
+.bl{font-size:11px;fill:#374151;paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round}
+.arr{fill:none;stroke:var(--arrow);stroke-width:1}
+.ahd{fill:var(--arrow)}
+.sk{display:inline-block;width:13px;font-size:10px;text-align:center;margin-right:2px;cursor:help}
+.skp{color:#2563eb;font-size:12px;font-weight:700}
+.pinm{pointer-events:none}
+.pinm line{stroke:#c2410c;stroke-width:1.5}
+.pinm circle{fill:#c2410c}
+.calpop{position:fixed;z-index:50;background:#fff;border:1px solid var(--line2);border-radius:6px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:6px;user-select:none}
+.cph{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px}
+.cph button,.cpf button{height:20px;padding:0 8px}
+.cpg{display:grid;grid-template-columns:repeat(7,26px);gap:1px;text-align:center}
+.cpg i{font-style:normal;color:var(--mute);font-size:10px}
+.cpg span{line-height:22px;border-radius:3px;cursor:pointer}
+.cpg span:hover{background:#e8eefb}
+.cpg .om{color:#b3b8c2}
+.cpg .nw{background:var(--nw)}
+.cpg .ct{outline:1px solid var(--today)}
+.cpg .cs{background:var(--cur);color:#fff}
+.cpf{text-align:right;margin-top:4px}
+.ghost{fill:rgba(37,99,235,.15);stroke:var(--cur);stroke-dasharray:3 2;pointer-events:none}
+.linkl{stroke:#16a34a;stroke-width:1.5;stroke-dasharray:4 3;pointer-events:none}
+.task.lt .bar,.task.lt .msd{stroke:#16a34a;stroke-width:3}
+/* image export: the grid cells drawn as SVG text */
+.it{fill:var(--fg);font-size:12px}
+.it.b{font-weight:600}
+.it.m{fill:var(--mute)}
+.it.r{fill:#dc2626;font-weight:600}
+.it.g{fill:#15803d}
+.ims{fill:var(--ms)}
+.igl{stroke:var(--line);stroke-width:1}
+.igs{stroke:var(--line2);stroke-width:2}
+
+/* People */
+#peopleView{gap:0}
+.pv-left{flex:1;min-width:0;overflow:auto;padding:8px}
+.pv-right{width:440px;flex:none;overflow:auto;padding:8px;border-left:1px solid var(--line2);background:#fafbfc}
+.pv-right h3,.pv-left h3{margin:0 0 6px;font-size:13px}
+.tbl{border-collapse:collapse;margin-top:6px}
+.tbl th,.tbl td{border:1px solid var(--line);padding:1px 4px;height:22px;text-align:left;white-space:nowrap}
+.tbl th{background:var(--head);font-weight:600}
+.tbl td.n{text-align:right}
+.tbl tr.sel td{background:var(--sel)}
+.tbl input{border:0;background:transparent;width:100%;padding:0}
+.tbl input[type=number]{width:60px;text-align:right}
+.tbl td input:focus{outline:1px solid var(--cur);background:#fff}
+.bad{color:#b91c1c;font-weight:600}
+.frm-inline{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.frm-inline input[type=number]{width:56px}
+.mute{color:var(--mute)}
+
+/* Availability */
+#availView{flex-direction:column}
+.vbar{display:flex;gap:10px;align-items:center;padding:4px 8px;border-bottom:1px solid var(--line2);flex:none}
+.lg{display:inline-flex;align-items:center;gap:3px}
+.lg i{display:inline-block;width:14px;height:12px;border:1px solid var(--line2)}
+#availWrap{flex:1;overflow:auto}
+#availTbl{border-collapse:separate;border-spacing:0;font-size:11px}
+#availTbl th,#availTbl td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);height:22px;padding:0 3px;text-align:center;white-space:nowrap}
+#availTbl thead th{position:sticky;top:0;background:var(--head);z-index:2;font-weight:600}
+#availTbl thead tr:nth-child(2) th{top:22px}
+#availTbl thead th.we{color:var(--mute);font-weight:400}
+#availTbl .pn{position:sticky;left:0;background:#fff;z-index:1;text-align:left;min-width:190px;padding:0 6px}
+#availTbl thead .pn{z-index:3;background:var(--head)}
+#availTbl td.c{min-width:40px;cursor:pointer}
+#availTbl.wk td.c{min-width:56px}
+#availTbl td.free{color:#b3b8c2}
+#availTbl td.part{background:var(--part)}
+#availTbl td.full{background:var(--full)}
+#availTbl td.over{background:var(--over);font-weight:600}
+#availTbl td.off{background:var(--off)}
+#availTbl td.cur{outline:2px solid var(--cur);outline-offset:-2px}
+.badge{display:inline-block;padding:0 5px;border-radius:8px;background:var(--over);color:#7f1d1d;font-size:10px;margin-left:4px}
+#availDetail{height:150px;flex:none;overflow:auto;border-top:1px solid var(--line2);padding:6px 10px;background:#fafbfc}
+
+#status{flex:none;display:flex;gap:10px;padding:2px 8px;border-top:1px solid var(--line2);background:var(--head);color:var(--mute);white-space:nowrap;overflow:hidden}
+#status .err{color:#b91c1c}
+#statusR{margin-left:auto}
+
+dialog{border:1px solid var(--line2);border-radius:6px;padding:12px 14px;min-width:460px;box-shadow:0 10px 30px rgba(0,0,0,.2)}
+dialog h3{margin:0 0 8px;font-size:14px}
+dialog h4{margin:10px 0 4px;font-size:12px}
+.frm{display:grid;grid-template-columns:150px 1fr;gap:4px 8px;align-items:center}
+.frm textarea{min-height:56px;resize:vertical}
+.btns{display:flex;justify-content:flex-end;gap:6px;margin-top:10px}
+.dlgerr{color:#b91c1c;min-height:16px;margin-top:6px}
+.wd{display:flex;gap:8px}
+#selftest{position:fixed;right:8px;bottom:30px;z-index:9;background:#111;color:#e5e7eb;padding:8px;font:11px Consolas,monospace;max-height:60vh;overflow:auto}
+
+@media print{
+  body{overflow:visible;height:auto;display:block}
+  #toolbar,#status,#splitter{display:none}
+  main{position:static}
+  .view{display:none!important;position:static}
+  #ganttView{display:flex!important}
+  #gridPane,#chartPane{overflow:visible;height:auto}
+  .gr.sel .gc{background:none}
+  .gc.cur{outline:none}
+  .selr{display:none}
+}
+</style>
+</head>
+<body>
+<header id="toolbar">
+  <img id="logo" class="logo" alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGkAAABgCAYAAAAejVzyAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAA24SURBVHhe7Z11+DVVEYCxW+zGBVdl7e5AARVb7MTuzuexA0EUMMFuJfSxO0DF7m7B7sTueF6eMzi/mdm9e/dunN3v++P94Ddz9t695+yenZkzZ3aHoqx22IZ4cFFW3yvK6laBLlucYMFcoiirfxdl9d+irI4ryupkQZsscYKFwoB8Pg2QcMugXZY4wUJ5ihkg+HTQLkucYIFcoSir/6SBObwoq++rgdo9aJ8dTrAwTlmU1dfTgHw7/X20GqT3BsdkhxMsjIPVgFw9yZ5tpr3LBsdlhRMsiN3UQDxDyW9nBunI4NiscIKFcLpkZjMIXy3K6hRKV6lnFPyzKKsLBp+RDU6wEF6UBgC/6HJGx4D9wNxNhwafkQ1OsACurzr/iYEe3moG6U9FWZ0zaJcFTjBzzlSU1U9Sx3+mKKuTBm3gsWaQAF/KtssCJ5g5r00d/veirC4W6IXrqMGR59Mvi7I6Q9B2cpxgxtxCdfwjAr2Gqe0vqS0BV/n/BwVtJ8cJZso5irL6VeroDwf6iC+k9l8syuooNWDaEswCJ5gpb0qd/OeirMpAH/HidMzvi7J6uJr27hC0nRQnmCH7qGnuvoG+jrup4+6YQkT8/5eCtpPiBDPjfOlOoHPfE+ibuKQapGcWZbWX+hsz3rafDCeYGQwMnXp8GjCrb+LURVn9NB1PEBbZsenvY4L2k+EEM4KpTa58pjyrb8O70/FEJvCx7qE+88pB+0lwgpmAcYCRQGdiNFh9W56sBoW8h5MXZfWb9Pebg/aT4AQzATObjsTsPnugb8sN1CBh7SF7mrq7LhIcMzpOMANwVKVjcWCtfh3OU5TV39JnfTnJzl2U1V+T7GXBMaPjBJlDqOcfqQNfE+i7gMnN5xFKEuODwUHGYK1rkPSOE2QMwdLPps77cVFWOwZtuiADAjdPMi4GcW71guEkOEHGPEl1Jj6N1Xflnupz8ZdE/rYk+11RVmcOjhsNJ8iUy6vExhcG+k24jBqkTyk5OREif1Rw3Gg4QYYQ8GQJnM5iSfy0QZtN4PN+kT4fs55greg+rqZXnF977Cg4QYYcqK7oawb6Pnif+o7rKfnNlPzuwXGj4ASZcQ3VSaRnWX1fPFV9j16hxVj5RpLz37qV3kFxgoxgGpJY2tdSYqNt0xc3VIPE2pLW3Uvp9g6OHRwnyIjnp47BFCZV2Or7BF9InFqiGKdXOi4WCcR+Mjh2cJwgE66rrl7ia1Y/BF9R33kVo3uc0pF0aY8dFCfIgDMWZfWj1CGfG/E58Eo1EA81OuKDf0g6Iuf22EFxggx4VeoMwj9s/LL6obiPGqQ3BvrnKv2lAv1gOMHE8GCWjhjbgSTTVb6b7TE2IeUCKm5I6pg9fjCcYELOlnLf6ISPBvqhIX9cvh+ivL0j1F2+S6AfBCeYkDekDiAHbqoEeu3U3jnQs01G9Ex/Vj8ITjARZOvIj79/oB8LvW1TFgEt7096DIlNFhxb4wQTwMIbkWZ+OFey1Y+JzhgiedLqQacoPyHQ944TTMC70g8mNWunQD8m51Ipxzi3XEC2DeAa0ObnxvEdBCcYmXurq/IugX4KZACAcJHVw21Vm8GnZycYEUxayfh5S6CfCtarZAD2C/SAeS47CYkvkmVk2/SGE4zIh9KP/LVZw5kanbbMTnWrFx6g2nFnWX1vOMFIPEz9wNzq/Og9tTbYqkEufhXVVqy+N5xgBMhlIzOHH3dYoJ8api6ZyuBKQRtBJ1cSFLb6XnCCgTlJKhfDjyL8T2qvbZMDr1Od/8BAL7AZjf22tPtAoO8FJxiYx6sfT/ao1ecCAyPnSakbq9fIuhdcMdBvjBMMCCEVyfip8+ZzgUVG6fhvrVguIYRFLQjaEtqy+o1xgoHAZCWNlx/ClkeCmbZNTpwmOaqc77+Su2DbaGR6pO2ugX4jnGAgnq6uzGsF+hyRSAisqo2nlzl6nyWcYACupn7AswJ9rjxGnXebTCUJvBJWqgsndcIJeoZpgxJmnDwpUacK2uQKOX4ySB8J9JY9VPv9A31nnKBnDkknjXPY5G/kCLkWv03nz3bPNu6CbCggitLXhoJBB0mH9Ek+tPo5oAsYXjXQW3TglbIDVt8JJ+gJrsIfppNlXWY2lYMNOqJAuWqrt2DFfje15/f3Mr07QU+8Ip0o/gNb8a1+LuypBmmVUys8RB3Ty/KLE/TATdVJPjrQzwn2JUmdiLa54MwiUkKH3SCEwmybtXCCDTmr2kbCthGrnyPUdOD3kCFUBPoIPU3eJNCvhRNsyOvTibHX9MKBfo7oHRdtO5z1sT+mYz4W6NfCCTZAF6BtihzPDZ2XXrdSG/E8dZxUUu6EE3SEbfXiU9itI3PnLCoPfJ1sJpInJeP1HYG+NU7QEU6Ck+EWP3+gnzuy1E/QlSiK1ddBGQOOw5nvnNfuBB3Q9XgoT2b1S0DvfF8nWV9XAmMjgtW3wgnWZGe1MsmWeqtfCtdWnX3XQN/EO9NxpAy0tQ634ARrwpIxJ0DRJBILrX4p6DgeK7FW34Te96vrRLTGCdZAe9a3CfRLQ2rrddmSiRnOsTjG+JJW34gTtIS0J9ljmv27HnpCCk9h6WHxWX0T+FdyQVOT3OobcYIWEObgauILf9bhhOfKxVU+HhVarL4J+kwKhtBnaxUMcYIW6Or0Nwr0S4HIPfkKLD+wosyUJYP08qD9Ku6k+o2tn1ZfixOs4NIp2YIvyqIWXI8QTGWpn03NTOFkCUl2UwQhsHV8JupQkITDsaxWt16+cYIGyOyU2nDsKa1Lv50LuA+UpSFJBmdVItcRrA0xcPiB4qDCJ9bMZ9D5fK3Tq52gASl7CbN4F56C4k04oTjezABcbGL4RLBczqosUzt3l32GvES1ZZGvrYPLhS2rBLzwxOpDnKAGik/ISY22V3QDMHNJHWMHO9tq9MsWI3A0yU/g2cNzts0uD3wePahta/DpLF4WFa3e4QQBXIXMz3wo/52spFgD7BDEzD0gTV1SkbgOVoypgMLLsG7fIvmxDrZjymdiVLQJi3EByUIiaWBW73CCAF1kwpZzmQIeuOzMwFp6Qdp2Ilso66ADMYFfmjZRXyj43K7wphj9XZS4sW0sB6n29k1pDicwDJZLtgZYUPwQtj2SZ8DdrN/JF8GdIoNCnsHQpaP1xjMglc220XDnS8VkUpStfgtOoOCFTzKX8/qaQbccKshXY5EMD5/niWQdNYERwB1FXI3pa4o6EDc2dzQmelP5Ny4guaAaz9cJFFLlF78I/8jq+4JaCDxAef8eb14R66cJ1q2IevDOWPK0Maft504BliCJkXKeH2wosktoTfywxqCtEyS4KuSL1o41rQC/gl3dmPQkeUgNhybY9siKL8vXvJGFlWD7ublAuRtxWgFzv24hVKrAsNxTu4rgBCkWR3yJg7laN01JOm+yvKilSmhFEjSaYJrlXRGPTKH+Nim+OUGRQ3nTGfDK1Gg20rsx9g30J+AEybPmIOZ5bkmrXwUPRTx5diJQwlkWBesgD4C9S8TDKEbLamYvmZ8Tw4Ul623AjMHioW0nSyBEPFi3sno3SKwLyYe2SasF7hQSIhkU7jypzVAHjh85eTiOhEbavt5tjpB2LBc94DRLFX9B795gjc5+xpZBYk4UJ7Bpky6befHKmb6IXa26U3jvK0vIeNqY9G28+aXxHNMnVPXXerbWIGeadxah/kPK/nOl69VDTGJuUypY4c2LtxyB/0KEl7pwFKNgo2/uWy/HQm9KA/4WnX7LNE76lmPlf0iuoAHPB+r9XDQVxHi72jsawV3Eln9MSDx5nmGtQ/DbIDjWevmDyIPoxNBwL37kHzJYJPkPY4H329nBAKwydDhpDCBW17ayKtsnlEbQjwjZY6ur+W8pn8A/eqNUHYTj5W5h6Ri7HycUR43wu61Xup1meAzIO9pBKsPI3bTlhcb8syqMXwfPHyw5HE2cN6LKWG2UZCYeRYSZBTW2v/CSRHLFmXvxysnmJA0XI4JBHivklBNE3nUtcuKSPGqkJsSJwWz+obPoQAKYWGCYxtTIxpBgRPFhGATCHU0LZevCyTDN4jhTjoz4IN9HyjKrnyS8s6OBGB6LdZjrJM+z9xavnrsZA4cA7KYO91TwuCB0JH1CH0hY6cTycvagOpjOcM5wVDEqeL0ni1x2cF+dOplqxFwl3KV86aqlhC7gc5CwyGtzvplWOnEdiFSw05C4HunB+B48sPHlWAjEy2dbDuEpftPUjjMmt/alBAwM+rr1IHWFE6Aj6BAybygHQzCVuwJfgbAPSyA87zDbKXBB6Ii7d8gBlqmazydkwwtLcMTZNYFhxMOc18RhJt8vvQ+deCPGEuEdHHD8xT6nar3SK5yQlWQb5oQMMHEwTHsetuxoJ+rN9Mc0SLyLaZFi6rgLTJc8fL+TplF8Pinb1iesDGDt4p5Qdo1pCocUp51nCxcdFx/L97w15tZpqmYGYqrGoqYOOrkTeosnbcXSBh4vO9mOWQr4ajjRWKB0CB1DBzHI3MUMMlv4GWSiATyDmSaJtOP34WpwhxFPw1xuSu3qAv4oFxDl5HD+WQvj2cTOC3lPh3Cw/XHb+T88q2SqZrmdd/8x3eHDkDCJJcadwvLJocmM5m5m+YW7mc7neclzU1Zhu3C8PbHt9AfTGJYnFhxBaIwVGWiebxhdDLRM2xg6PINYYyIyzrOZafSg/wFdlAfSYF2nhwAAAABJRU5ErkJggg==">
+  <span class="brand">TechProject</span>
+  <div class="grp">
+    <button id="bNew" title="New plan">New</button>
+    <button id="bOpen" title="Open plan (Ctrl+O)">Open</button>
+    <button id="bSave" title="Save (Ctrl+S)">Save</button>
+    <button id="bSaveAs" title="Save as (Ctrl+Shift+S)">Save as</button>
+  </div>
+  <div class="grp">
+    <button id="bUndo" title="Undo (Ctrl+Z)">&#8630;</button>
+    <button id="bRedo" title="Redo (Ctrl+Y)">&#8631;</button>
+  </div>
+  <div class="grp">
+    <button id="bIns" title="Insert task (Insert)">+ Task</button>
+    <button id="bDel" title="Delete task (Delete)">&#10005;</button>
+    <button id="bOut" title="Outdent (Shift+Tab)">&#8676;</button>
+    <button id="bInd" title="Indent (Tab)">&#8677;</button>
+    <button id="bUp" title="Move up (Alt+Up)">&#9650;</button>
+    <button id="bDown" title="Move down (Alt+Down)">&#9660;</button>
+    <button id="bLink" title="Link to the task above (finish-to-start)">Link</button>
+    <button id="bUnlink" title="Remove all predecessors of the task">Unlink</button>
+    <button id="bInfo" title="Task details and resources (double-click the # cell)">Details&hellip;</button>
+  </div>
+  <div class="grp">
+    <button class="tab on" data-v="gantt">Gantt</button>
+    <button class="tab" data-v="people">People</button>
+    <button class="tab" data-v="avail">Availability</button>
+  </div>
+  <div class="grp">
+    <select id="zoom" title="Timeline scale"><option value="day">Days</option><option value="week">Weeks</option><option value="month">Months</option></select>
+    <label title="Show and type durations in hours (1 day = 8 h)"><input type="checkbox" id="durHours"> Duration in hours</label>
+    <label title="Show the task name on each bar in the timeline"><input type="checkbox" id="barNames"> Names on bars</label>
+    <label title="Show the critical path in red and a Slack column"><input type="checkbox" id="critOn"> Critical path</label>
+    <label title="Show the baseline bars and a Variance column"><input type="checkbox" id="baseOn"> Baseline</label>
+    <button id="bToday">Today</button>
+    <button id="bGoto" title="Scroll the timeline to the selected task">Go to task</button>
+  </div>
+  <div class="grp">
+    <button id="bProj" title="Project name, start date, working days and holidays">Project&hellip;</button>
+    <button id="bBase" title="Save the current dates as the baseline, or clear it">Baseline&hellip;</button>
+    <button id="bCsvT" title="Export tasks to CSV">Tasks CSV</button>
+    <button id="bCsvA" title="Export daily allocation per person to CSV">Allocation CSV</button>
+    <button id="bImg" title="Save the Gantt chart for a date range as an image (PNG or SVG)">Image&hellip;</button>
+    <button id="bPrint">Print</button>
+  </div>
+  <span id="fileInfo"></span>
+</header>
+
+<main>
+  <section id="ganttView" class="view on">
+    <div id="gridPane" tabindex="0">
+      <div id="gridInner">
+        <div class="ghead" id="gridHead"></div>
+        <div id="gridBody"></div>
+      </div>
+    </div>
+    <div id="splitter"></div>
+    <div id="chartPane">
+      <div id="chartHead"></div>
+      <div id="chartBody"></div>
+    </div>
+  </section>
+
+  <section id="peopleView" class="view">
+    <div class="pv-left">
+      <h3>People</h3>
+      <button id="bAddPerson">+ Add person</button>
+      <table class="tbl" id="peopleTbl">
+        <thead><tr><th>Name</th><th>Role</th><th>Hours/day</th><th title="Weekly pattern: hours on each weekday">Week</th><th>Tasks</th><th>Work (h)</th><th>Over-allocated days</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div class="pv-right">
+      <h3 id="wkTitle">Weekly pattern</h3>
+      <p class="mute" style="margin:0 0 6px">Hours on each weekday, for example a part-time week. "Default" = the hours per day on each working day of the project.</p>
+      <div class="frm-inline" id="wkPat"></div>
+      <div style="margin:4px 0 12px"><button id="wkSet">Set a pattern</button> <button id="wkClear">Use default</button></div>
+      <h3 id="excTitle">Availability exceptions</h3>
+      <p class="mute" style="margin:0 0 6px">Leave, part-time days or extra days. An exception replaces the default hours per day on that date.</p>
+      <div class="frm-inline">
+        From <input type="date" id="exFrom">
+        To <input type="date" id="exTo">
+        Hours <input type="number" id="exHours" value="0" min="0" max="24" step="0.5">
+        <input id="exNote" placeholder="Note (e.g. Leave)" style="width:120px">
+        <button id="exAdd">Add</button>
+      </div>
+      <table class="tbl" id="excTbl">
+        <thead><tr><th>Date</th><th>Day</th><th>Hours</th><th>Note</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="availView" class="view">
+    <div class="vbar">
+      <label>Scale <select id="availZoom"><option value="day">Days</option><option value="week">Weeks</option></select></label>
+      <span class="mute">Cell = allocated / available hours</span>
+      <span class="lg"><i style="background:#fff"></i>Free</span>
+      <span class="lg"><i style="background:var(--part)"></i>Part allocated</span>
+      <span class="lg"><i style="background:var(--full)"></i>Fully allocated</span>
+      <span class="lg"><i style="background:var(--over)"></i>Over-allocated</span>
+      <span class="lg"><i style="background:var(--off)"></i>Not available</span>
+    </div>
+    <div id="availWrap"><table id="availTbl"></table></div>
+    <div id="availDetail" class="mute">Click a cell to see the tasks for that person and period.</div>
+  </section>
+</main>
+
+<footer id="status"><span id="statusL"></span><span id="statusR"></span></footer>
+
+<dialog id="taskDlg">
+  <h3 id="tdTitle">Task details</h3>
+  <div class="frm">
+    <label for="tdName">Name</label><input id="tdName">
+    <label for="tdDur" id="tdDurLbl">Duration</label><input id="tdDur" placeholder="e.g. 2.5d, 4h, 1w">
+    <label for="tdStart">Start no earlier than</label><input type="date" id="tdStart">
+    <label for="tdMs">Milestone</label><span><input type="checkbox" id="tdMs"></span>
+    <label for="tdExt">Extend for time off</label><span><input type="checkbox" id="tdExt"> <span class="mute">skip the days when the people are not available</span></span>
+    <label for="tdPct">% complete</label><input type="number" id="tdPct" min="0" max="100" step="5">
+    <label for="tdPred">Predecessors</label><input id="tdPred" placeholder="e.g. 3, 5+2d, 4SS, 6FF-1d">
+    <label for="tdNotes">Notes</label><textarea id="tdNotes"></textarea>
+  </div>
+  <div class="mute" id="tdSched" style="margin-top:6px"></div>
+  <div id="tdAvail" style="margin-top:4px;white-space:pre-line"></div>
+  <h4>Resources</h4>
+  <div id="tdRes"></div>
+  <div class="dlgerr" id="tdErr"></div>
+  <div class="btns"><button id="tdCancel">Cancel</button><button id="tdOk">OK</button></div>
+</dialog>
+
+<dialog id="projDlg">
+  <h3>Project</h3>
+  <div class="frm">
+    <label for="pdName">Name</label><input id="pdName">
+    <label for="pdStart">Project start</label><input type="date" id="pdStart">
+    <span>Working days</span><span class="wd" id="pdWd"></span>
+    <label for="pdHours">Hours per working day</label><span><input type="number" id="pdHours" min="0.5" max="24" step="0.25" style="width:70px"> <span class="mute">1 day of duration = this number of hours</span></span>
+    <label for="pdHol">Holidays<br><span class="mute">one per line:<br>YYYY-MM-DD note</span></label><textarea id="pdHol" style="min-height:120px"></textarea>
+  </div>
+  <div class="dlgerr" id="pdErr"></div>
+  <div class="btns"><button id="pdCancel">Cancel</button><button id="pdOk">OK</button></div>
+</dialog>
+
+<dialog id="baseDlg">
+  <h3>Baseline</h3>
+  <p class="mute" style="margin:0 0 8px;max-width:460px">A baseline is a saved copy of the start and finish dates. Later, the Variance column and the grey bars show how far the plan moved from it.</p>
+  <div id="bdInfo" style="margin-bottom:8px"></div>
+  <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-start">
+    <button id="bdAll">Set the baseline for all tasks</button>
+    <button id="bdSel">Set the baseline for the selected tasks only</button>
+    <button id="bdClear">Clear the baseline</button>
+  </div>
+  <div class="btns"><button id="bdClose">Close</button></div>
+</dialog>
+
+<dialog id="imgDlg">
+  <h3>Export image</h3>
+  <div class="frm">
+    <label for="idFrom">From</label><span class="frm-inline"><input type="date" id="idFrom"> <button id="idVis" title="The dates that show now in the timeline">Visible dates</button> <button id="idAll" title="From the first task start to the last task finish">Whole project</button></span>
+    <label for="idTo">To</label><span><input type="date" id="idTo"></span>
+    <span>Columns</span><span class="frm-inline" id="idCols"></span>
+    <label for="idOnly">Tasks</label><span><input type="checkbox" id="idOnly"> <span class="mute">only the tasks that are in these dates</span></span>
+    <label for="idTitle">Title</label><span><input type="checkbox" id="idTitle" checked> <span class="mute">logo, project name and dates at the top</span></span>
+  </div>
+  <p class="mute" style="margin:8px 0 0;max-width:460px">The image uses the timeline scale (Days, Weeks or Months), the column widths and the settings in the toolbar. Collapsed summary tasks stay collapsed.</p>
+  <div class="dlgerr" id="idErr"></div>
+  <div class="btns"><button id="idCancel">Cancel</button><button id="idSvg" title="A vector image: sharp at all sizes, no size limit">Save SVG</button><button id="idCopy" title="Copy a PNG image to the clipboard">Copy</button><button id="idPng">Save PNG</button></div>
+</dialog>
+
+<input type="file" id="fileInput" accept=".json,application/json" hidden>
+
+<script>
+'use strict';
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const $$=s=>document.querySelectorAll(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const rnd=h=>Math.round(h*1e4)/1e4;
+const num=(v,d)=>{const x=parseFloat(v);return isFinite(x)?x:d};
+const RH=22, DW={day:22,week:7,month:2.4};
+/* DAYH: hours in one working day of the project (project.hoursPerDay, default 8). Durations are stored in days. */
+let DAYH=8;
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const d2n=s=>{const [y,m,d]=s.split('-').map(Number);return Math.round(Date.UTC(y,m-1,d)/864e5)};
+const n2d=n=>new Date(n*864e5).toISOString().slice(0,10);
+const dow=n=>((n%7)+11)%7;
+const ymd=n=>{const d=new Date(n*864e5);return [d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()]};
+/* display date: YY-MM-DD */
+const fmtD=n=>n2d(n).slice(2);
+const isDate=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&n2d(d2n(s))===s;
+const todayN=()=>{const t=new Date();return Math.round(Date.UTC(t.getFullYear(),t.getMonth(),t.getDate())/864e5)};
+const fmtH=h=>String(Math.round(h*100)/100);
+/* durH: show and type durations in hours instead of days (a display setting; the file always stores days) */
+/* barNames: show the task names on the timeline bars (a display setting kept in this browser) */
+let barNames=false;
+try{ barNames=localStorage.getItem('techproject.barNames')==='1'; }catch(e){}
+/* width in px of a bar name, measured with the font of the bar text */
+const nameCanvas=document.createElement('canvas').getContext('2d');
+const textW=s=>{ nameCanvas.font='600 10px Segoe UI, system-ui, sans-serif'; return nameCanvas.measureText(s).width; };
+let durH=false;
+try{ durH=localStorage.getItem('techproject.durHours')==='1'; }catch(e){}
+const fmtDur=d=>durH?fmtH(d*DAYH)+'h':fmtH(d)+'d';
+const durInput=d=>durH?fmtH(d*DAYH):fmtH(d);
+const mondayOf=n=>n-((dow(n)+6)%7);
+
+const ALL_COLS=[
+  {k:'num',t:'#',w:36},
+  {k:'wbs',t:'WBS',w:44},
+  {k:'name',t:'Task name',w:230,ed:1,rz:1},
+  {k:'dur',t:'Duration',w:58,ed:1},
+  {k:'ext',t:'Ext',w:30,ed:1,tip:'Extend for time off: the task skips the days when its people are not available'},
+  {k:'start',t:'Start',w:74,ed:1},
+  {k:'finish',t:'Finish',w:74,ed:1},
+  {k:'slack',t:'Slack',w:48,opt:'crit',tip:'Total slack: how much the task can slip before the project finish moves'},
+  {k:'bvar',t:'Var.',w:48,opt:'base',tip:'Finish variance against the baseline (+ = later than the baseline)'},
+  {k:'pred',t:'Predecessors',w:84,ed:1},
+  {k:'res',t:'Resources',w:140,ed:1,rz:1},
+  {k:'pct',t:'%',w:40,ed:1},
+];
+/* the columns with rz:1 have a drag handle in the header; their widths are kept in localStorage */
+const COL_DEF_W=Object.fromEntries(ALL_COLS.filter(c=>c.rz).map(c=>[c.k,c.w]));
+try{
+  const sw=JSON.parse(localStorage.getItem('techproject.colW')||'{}');
+  for(const c of ALL_COLS) if(c.rz&&Number.isFinite(sw[c.k])) c.w=Math.max(40,Math.min(1000,sw[c.k]));
+}catch(e){}
+const saveColW=()=>{ try{ localStorage.setItem('techproject.colW',JSON.stringify(Object.fromEntries(ALL_COLS.filter(c=>c.rz).map(c=>[c.k,c.w])))); }catch(e){} };
+const setGcols=()=>$('#gridPane').style.setProperty('--gcols',cols().map(c=>c.w+'px').join(' '));
+
+/* the grid columns: the optional columns show only when their setting is on */
+const cols=()=>ALL_COLS.filter(c=>!c.opt||(c.opt==='crit'&&critOn)||(c.opt==='base'&&baseOn));
+
+/* ---------- state ---------- */
+let doc, fileHandle=null, fileName='Untitled.json', dirty=false;
+let cal, sched=new Map(), schedErrs=[], info=new Map(), rows=[], byId=new Map(), asgByTask=new Map(), personById=new Map();
+let sel={row:0,col:'name',anchor:0}, editing=null, view='gantt', zoom='day', V=null, drag=null;
+let undoStack=[], redoStack=[], selPerson=null, availSel=null, msg='', msgBad=false;
+
+function newDoc(){
+  let n=todayN(); while(dow(n)!==1) n++;
+  return {version:1,project:{name:'New project',start:n2d(n),workDays:[1,2,3,4,5],hoursPerDay:8,holidays:[]},people:[],tasks:[],assignments:[]};
+}
+function newTask(name,start){
+  /* no start date = not pinned: the task starts at the project start or after its predecessors */
+  return {id:uid('t'),parentId:null,name,...(isDate(start)?{start}:{}),durationDays:1,milestone:false,percentComplete:0,deps:[],notes:''};
+}
+function migrate(o){
+  if(!o||typeof o!=='object'||!o.project) throw new Error('This is not a TechProject file.');
+  const p=o.project;
+  const wd=Array.isArray(p.workDays)?[...new Set(p.workDays.map(Number).filter(d=>d>=0&&d<=6))]:[];
+  return {
+    version:1,
+    project:{
+      name:String(p.name||'Project'),
+      start:isDate(p.start)?p.start:n2d(todayN()),
+      workDays:wd.length?wd.sort():[1,2,3,4,5],
+      hoursPerDay:Math.min(24,Math.max(0.5,num(p.hoursPerDay,8))),
+      ...(isDate(p.baselineDate)?{baselineDate:p.baselineDate}:{}),
+      holidays:(p.holidays||[]).map(h=>typeof h==='string'?{date:h,note:''}:{date:h&&h.date,note:String((h&&h.note)||'')}).filter(h=>isDate(h.date)),
+    },
+    people:(o.people||[]).map(x=>({
+      id:String(x.id||uid('p')),name:String(x.name||''),role:String(x.role||''),hoursPerDay:num(x.hoursPerDay,8),
+      exceptions:(x.exceptions||[]).filter(e=>e&&isDate(e.date)).map(e=>({date:e.date,hours:num(e.hours,0),note:String(e.note||'')})),
+      ...(Array.isArray(x.week)&&x.week.length===7?{week:x.week.map(h=>Math.min(24,Math.max(0,num(h,0))))}:{}),
+    })),
+    tasks:(o.tasks||[]).map(t=>({
+      id:String(t.id||uid('t')),parentId:t.parentId?String(t.parentId):null,name:String(t.name||''),
+      ...(isDate(t.start)&&t.start!==p.start?{start:t.start}:{}),durationDays:Math.max(0,num(t.durationDays,1)),milestone:!!t.milestone,
+      percentComplete:Math.min(100,Math.max(0,num(t.percentComplete,0))),
+      deps:(t.deps||[]).filter(d=>d&&d.taskId).map(d=>({taskId:String(d.taskId),type:['FS','SS','FF','SF'].includes(String(d.type||'').toUpperCase())?String(d.type).toUpperCase():'FS',lagDays:num(d.lagDays,0)})),
+      notes:String(t.notes||''),...(t.collapsed?{collapsed:true}:{}),...(t.extendForTimeOff?{extendForTimeOff:true}:{}),
+      ...(t.baseline&&isDate(t.baseline.start)&&isDate(t.baseline.finish)?{baseline:{start:t.baseline.start,finish:t.baseline.finish,days:Math.max(0,num(t.baseline.days,0))}}:{}),
+    })),
+    assignments:(o.assignments||[]).filter(a=>a&&a.taskId&&a.personId).map(a=>({taskId:String(a.taskId),personId:String(a.personId),hoursPerDay:num(a.hoursPerDay,8)})),
+  };
+}
+
+/* ---------- calendar ---------- */
+function buildCal(){
+  const p=doc.project;
+  DAYH=p.hoursPerDay>0?+p.hoursPerDay:8;
+  cal={n0:d2n(p.start),wd:new Set(p.workDays.length?p.workDays:[1,2,3,4,5]),hol:new Set(p.holidays.map(h=>d2n(h.date))),list:[],idx:new Map()};
+}
+const isWork=n=>cal.wd.has(dow(n))&&!cal.hol.has(n);
+function addWorkDay(){
+  let n=cal.list.length?cal.list[cal.list.length-1]+1:cal.n0;
+  while(!isWork(n)) n++;
+  cal.idx.set(n,cal.list.length); cal.list.push(n);
+}
+/* working-day index -> calendar day number */
+function workDay(i){ i=Math.max(0,i); while(cal.list.length<=i) addWorkDay(); return cal.list[i]; }
+/* calendar day number -> working-day index (next working day when n is not a working day) */
+function workIndex(n){
+  if(n<cal.n0) return 0;
+  while(!cal.list.length||cal.list[cal.list.length-1]<n) addWorkDay();
+  while(!cal.idx.has(n)) n++;
+  return cal.idx.get(n);
+}
+const dayOfEnd=h=>h<=1e-9?0:Math.ceil(h/DAYH-1e-9)-1;
+
+/* ---------- outline ---------- */
+let normNote=null;
+function normalize(){
+  const T=doc.tasks, ids=new Set(T.map(t=>t.id)), pids=new Set(doc.people.map(p=>p.id));
+  for(const t of T){
+    if(!ids.has(t.parentId)) t.parentId=null;
+    t.deps=(t.deps||[]).filter(d=>ids.has(d.taskId)&&d.taskId!==t.id);
+  }
+  const kids=new Map([[null,[]]]); for(const t of T) kids.set(t.id,[]);
+  for(const t of T) kids.get(t.parentId).push(t);
+  const out=[], placed=new Set();
+  const walk=pid=>{for(const t of kids.get(pid)){ if(placed.has(t.id))continue; placed.add(t.id); out.push(t); walk(t.id); }};
+  walk(null);
+  for(const t of T) if(!placed.has(t.id)){ t.parentId=null; placed.add(t.id); out.push(t); walk(t.id); }
+  doc.tasks=out;
+  /* a link between a task and its own summary task is always a circular dependency: remove it */
+  const par=new Map(out.map(t=>[t.id,t.parentId])), nr=new Map(out.map((t,i)=>[t.id,i+1]));
+  const isAnc=(a,b)=>{ for(let p=par.get(b);p;p=par.get(p)) if(p===a) return true; return false; };
+  const removed=[];
+  for(const t of out){
+    const keep=t.deps.filter(d=>!isAnc(d.taskId,t.id)&&!isAnc(t.id,d.taskId));
+    if(keep.length!==t.deps.length){ for(const d of t.deps) if(!keep.includes(d)) removed.push(`task ${nr.get(t.id)} \u2192 task ${nr.get(d.taskId)}`); t.deps=keep; }
+  }
+  if(removed.length) normNote=`Removed ${removed.length} link(s) between a task and its own summary task (${removed.join(', ')}). Such a link is a circular dependency, because a summary task finishes when its child tasks finish.`;
+  const hasKids=new Set(out.filter(t=>t.parentId).map(t=>t.parentId));
+  doc.assignments=doc.assignments.filter(a=>ids.has(a.taskId)&&pids.has(a.personId)&&!hasKids.has(a.taskId));
+}
+
+/* ---------- scheduling ---------- */
+/* Time is in working hours from the project start. Day i covers hours [i*8, (i+1)*8). */
+function schedule(){
+  buildCal();
+  personById=new Map(doc.people.map(p=>[p.id,p]));
+  asgByTask=new Map();
+  for(const a of doc.assignments){ if(!asgByTask.has(a.taskId)) asgByTask.set(a.taskId,[]); asgByTask.get(a.taskId).push(a); }
+  const T=doc.tasks, by=new Map(T.map(t=>[t.id,t])), kids=new Map(T.map(t=>[t.id,[]]));
+  const numOf=new Map(T.map((t,i)=>[t.id,i+1]));
+  for(const t of T) if(t.parentId&&kids.has(t.parentId)) kids.get(t.parentId).push(t.id);
+  const res=new Map(), vis=new Set(), errs=new Set();
+  const calc=id=>{
+    if(res.has(id)) return res.get(id);
+    if(vis.has(id)) return null;
+    vis.add(id);
+    const t=by.get(id), ch=kids.get(id); let r;
+    if(ch.length){
+      let s=Infinity,f=-Infinity;
+      for(const c of ch){const x=calc(c); if(!x)continue; s=Math.min(s,x.s); f=Math.max(f,x.f);}
+      if(s===Infinity){s=f=workIndex(d2n(t.start||doc.project.start))*DAYH;}
+      r={s,f,sum:true,sd:Math.floor(s/DAYH+1e-9)}; r.fd=Math.max(r.sd,dayOfEnd(f));
+    }else{
+      const base=workIndex(d2n(isDate(t.start)?t.start:doc.project.start))*DAYH, D=leafDays(t)*DAYH;
+      let s=base, dep=false, depS=null, drv=null;
+      for(let a=t;a;a=a.parentId?by.get(a.parentId):null){
+        for(const d of a.deps||[]){
+          if(!by.has(d.taskId)) continue;
+          const p=calc(d.taskId);
+          if(!p){errs.add(`Circular dependency between task ${numOf.get(a.id)} and task ${numOf.get(d.taskId)}`);continue;}
+          /* earliest start that the link allows. FS: start after finish. SS: start after start.
+             FF: finish after finish. SF: finish after start. */
+          const L=(d.lagDays||0)*DAYH, ty=d.type||'FS';
+          const v=ty==='SS'?p.s+L:ty==='FF'?p.f+L-D:ty==='SF'?p.s+L-D:p.f+L;
+          if(depS===null||v>depS+1e-9){depS=v; drv={taskId:d.taskId,lag:d.lagDays||0,type:ty};}
+          if(v>s+1e-9){s=v;dep=true;}
+        }
+      }
+      s=rnd(s);
+      const f=rnd(s+D), asg=asgByTask.get(id);
+      /* atEnd: the start comes from a predecessor finish (FS, FF), so a milestone shows at the end of that day */
+      r={s,f,dep,base,depS,drv,atEnd:dep&&(drv.type==='FS'||drv.type==='FF')};
+      if(D>0&&extOn(t,asg)){
+        const w=resWalk(asg,s,D);
+        if(!w) errs.add(`Task ${numOf.get(id)}: its people are not available for a very long time (more than 3000 working days)`);
+        else if(w.lost.length){ r.s=rnd(w.s); r.f=rnd(w.f); r.cap=w.cap; r.lost=w.lost; r.extDays=rnd((r.f-f)/DAYH); }
+      }
+      if(r.f<=r.s) r.sd=r.fd=(r.atEnd?dayOfEnd(r.s):Math.floor(r.s/DAYH+1e-9));
+      else {r.sd=Math.floor(r.s/DAYH+1e-9); r.fd=Math.max(r.sd,dayOfEnd(r.f));}
+    }
+    vis.delete(id); res.set(id,r); return r;
+  };
+  for(const t of T) calc(t.id);
+  sched=res; schedErrs=[...errs];
+}
+
+function buildRows(){
+  byId=new Map(doc.tasks.map(t=>[t.id,t]));
+  info=new Map(); const cnt=[];
+  doc.tasks.forEach((t,i)=>{
+    const p=t.parentId&&info.get(t.parentId), l=p?p.level+1:0;
+    cnt.length=l+1; cnt[l]=(cnt[l]||0)+1;
+    info.set(t.id,{level:l,num:i+1,wbs:cnt.join('.'),summary:false,kids:[]});
+    if(p){p.summary=true;p.kids.push(t.id);}
+  });
+  const pct=id=>{
+    const f=info.get(id);
+    if(!f.summary){const t=byId.get(id);return [t.percentComplete||0,t.milestone?0:(+t.durationDays||0)];}
+    let a=0,w=0; for(const k of f.kids){const [p,d]=pct(k);a+=p*d;w+=d;} return [w?a/w:0,w];
+  };
+  for(const [id,f] of info) if(f.summary) f.pct=Math.round(pct(id)[0]);
+  rows=[]; let hide=-1;
+  for(const t of doc.tasks){
+    const f=info.get(t.id);
+    if(hide>=0&&f.level>hide) continue;
+    hide=-1; rows.push(t);
+    if(f.summary&&t.collapsed) hide=f.level;
+  }
+}
+
+/* ---------- time off (resource availability) ---------- */
+const leafDays=t=>t.milestone?0:Math.max(0,+t.durationDays||0);
+const extOn=(t,asg)=>!!(t.extendForTimeOff&&asg&&asg.length);
+/* Capacity of a task on calendar day n, from 0 to 1. 1 = each assigned person can give the task the full hours per day.
+   0.5 = one person has only half of those hours. The task waits for its slowest person. */
+function capOf(asg,n){
+  let c=1;
+  for(const a of asg){
+    const p=personById.get(a.personId);
+    if(!p||!(a.hoursPerDay>0)) continue;
+    c=Math.min(c,availH(p,n)/a.hoursPerDay);
+  }
+  return Math.max(0,Math.min(1,c));
+}
+/* Move forward from hour s until the task has D hours of progress. Days with no capacity are skipped,
+   days with part capacity give part progress. Returns the new start and finish, and the affected days. */
+function resWalk(asg,s,D){
+  let rem=D, d=Math.floor(s/DAYH+1e-9), o=s-d*DAYH, start=null, f=s;
+  const cap=new Map(), lost=[];
+  for(let guard=0;rem>1e-9;guard++){
+    if(guard>3000) return null;
+    const n=workDay(d), c=capOf(asg,n);
+    if(c<1-1e-9){ cap.set(d,c); lost.push(n); }
+    if(c>1e-9){
+      if(start===null) start=d*DAYH+o;
+      const room=(DAYH-o)*c;
+      if(rem<=room+1e-9){ f=d*DAYH+o+rem/c; rem=0; break; }
+      rem-=room;
+    }
+    d++; o=0;
+  }
+  return {s:start??s,f,cap,lost};
+}
+/* Progress (hours of duration) of task t between hours s and h */
+function progressH(t,s,h){
+  const asg=asgByTask.get(t.id);
+  if(!extOn(t,asg)||h<=s) return h-s;
+  let p=0;
+  for(let d=Math.floor(s/DAYH+1e-9);d*DAYH<h-1e-9;d++){
+    const ov=Math.min(h,(d+1)*DAYH)-Math.max(s,d*DAYH);
+    if(ov>0) p+=ov*capOf(asg,workDay(d));
+  }
+  return p;
+}
+/* Text that tells why a task is extended, or '' */
+function extText(t){
+  const r=sched.get(t.id); if(!r||!r.lost||!r.lost.length) return '';
+  const who=new Map();
+  for(const n of r.lost) for(const a of asgByTask.get(t.id)||[]){
+    const p=personById.get(a.personId); if(!p||!(a.hoursPerDay>0)) continue;
+    const av=availH(p,n);
+    if(av<a.hoursPerDay-1e-9){ if(!who.has(p.name)) who.set(p.name,[]); who.get(p.name).push(fmtD(n)+(av>0?` (${fmtH(av)} h)`:'')); }
+  }
+  return `Extended by ${fmtDur(r.extDays)} for time off. `+[...who].map(([nm,ds])=>`${nm}: ${listMore(ds)}`).join('; ');
+}
+/* What sets the start of a task: 'pred' (the finish of a predecessor), 'pin' (its pinned date), 'proj' (the project start) */
+function startKind(t){
+  const r=sched.get(t.id); if(!r||r.sum||info.get(t.id)?.summary) return '';
+  if(r.depS!=null&&r.depS>=r.base-1e-9) return 'pred';
+  return isDate(t.start)?'pin':'proj';
+}
+function startText(t){
+  const r=sched.get(t.id), k=startKind(t);
+  if(k==='pred'){
+    const p=byId.get(r.drv.taskId), pf=info.get(p.id);
+    const how={FS:'Start set by the finish of',SS:'Start set by the start of',FF:'Finish set by the finish of',SF:'Finish set by the start of'}[r.drv.type||'FS'];
+    let s=`${how} task ${pf.num} "${p.name}" (${r.drv.type||'FS'})`+(r.drv.lag?` ${r.drv.lag>0?'+':''}${fmtH(r.drv.lag)}d lag`:'')+'.';
+    if(isDate(t.start)) s+=` The pinned date ${fmtD(d2n(t.start))} is earlier, so it has no effect.`;
+    return s;
+  }
+  if(k==='pin') return `Pinned start: not earlier than ${fmtD(d2n(t.start))}.`+(r.depS!=null?` The predecessors allow ${fmtD(workDay(Math.floor(r.depS/DAYH+1e-9)))}.`:'')+' Clear the date to remove the pin.';
+  if(k==='proj') return 'Starts at the project start (no pinned date, no predecessor).';
+  return '';
+}
+const listMore=x=>x.slice(0,4).join(', ')+(x.length>4?` and ${x.length-4} more`:'');
+/* Warnings: a person on the task has more hours than available on a day of the task */
+let taskWarn=new Map();
+function computeWarnings(){
+  const al=allocation(); taskWarn=new Map();
+  for(const a of doc.assignments){
+    const r=sched.get(a.taskId), p=personById.get(a.personId);
+    if(!r||!p||r.sum||r.f<=r.s) continue;
+    const pm=al.get(p.id), off=[], over=[];
+    for(let d=Math.floor(r.s/DAYH+1e-9);d<=dayOfEnd(r.f);d++){
+      const n=workDay(d), c=pm.get(n);
+      if(!c||!c.items.some(i=>i.id===a.taskId)) continue;
+      const av=availH(p,n);
+      if(c.h>av+1e-9){ if(av<=1e-9) off.push(fmtD(n)); else over.push(`${fmtD(n)} (${fmtH(c.h)}/${fmtH(av)} h)`); }
+    }
+    const m=[];
+    if(off.length) m.push(`${p.name} is not available: ${listMore(off)}`);
+    if(over.length) m.push(`${p.name} is over-allocated: ${listMore(over)}`);
+    if(m.length){ if(!taskWarn.has(a.taskId)) taskWarn.set(a.taskId,[]); taskWarn.get(a.taskId).push(...m); }
+  }
+}
+
+/* ---------- critical path ---------- */
+/* Total slack of a task = its latest finish (that does not delay the project finish) minus its scheduled finish.
+   A backward pass over the links, in working hours. Links to or from summary tasks apply to all their child tasks. */
+let slack=new Map();
+function computeSlack(){
+  slack=new Map();
+  const T=doc.tasks; if(!T.length) return;
+  const leafOf=id=>{ const f=info.get(id); if(!f.summary) return [id]; const out=[]; const walk=x=>{ for(const k of info.get(x).kids){ if(info.get(k).summary) walk(k); else out.push(k); } }; walk(id); return out; };
+  const leaves=T.filter(t=>!info.get(t.id).summary), outE=new Map(leaves.map(t=>[t.id,[]]));
+  for(const t of leaves) for(let a=t;a;a=a.parentId?byId.get(a.parentId):null) for(const d of a.deps||[]){
+    if(!byId.has(d.taskId)) continue;
+    for(const i of leafOf(d.taskId)) outE.get(i)?.push({to:t.id,type:d.type||'FS',L:(d.lagDays||0)*DAYH});
+  }
+  let PF=-Infinity; for(const t of leaves) PF=Math.max(PF,sched.get(t.id).f);
+  const LF=new Map(), vis=new Set();
+  const lf=id=>{
+    if(LF.has(id)) return LF.get(id);
+    if(vis.has(id)) return PF;
+    vis.add(id);
+    const r=sched.get(id), Di=r.f-r.s; let v=PF;
+    for(const e of outE.get(id)){
+      const lfj=lf(e.to), rj=sched.get(e.to), lsj=lfj-(rj.f-rj.s);
+      const b=e.type==='SS'?lsj-e.L+Di:e.type==='FF'?lfj-e.L:e.type==='SF'?lfj-e.L+Di:lsj-e.L;
+      if(b<v) v=b;
+    }
+    vis.delete(id); LF.set(id,v); return v;
+  };
+  for(const t of leaves) slack.set(t.id,Math.max(0,rnd(lf(t.id)-sched.get(t.id).f)));
+  for(const t of T) if(info.get(t.id).summary){ const ls=leafOf(t.id).map(i=>slack.get(i)); slack.set(t.id,ls.length?Math.min(...ls):0); }
+}
+const isCrit=id=>slack.has(id)&&slack.get(id)<0.01;
+const isCritLink=(pid,sid)=>isCrit(pid)&&isCrit(sid);
+/* display settings kept in this browser */
+let critOn=false, baseOn=false;
+try{ critOn=localStorage.getItem('techproject.crit')==='1'; baseOn=localStorage.getItem('techproject.base')==='1'; }catch(e){}
+
+/* ---------- baseline ---------- */
+/* finish variance in working days: + = later than the baseline */
+function finishVar(t){
+  const b=t.baseline, r=sched.get(t.id); if(!b||!r) return null;
+  return r.fd-workIndex(d2n(b.finish));
+}
+function startVar(t){
+  const b=t.baseline, r=sched.get(t.id); if(!b||!r) return null;
+  return r.sd-workIndex(d2n(b.start));
+}
+const fmtVar=v=>v==null?'':(v>0?'+':v<0?'−':'')+fmtDur(Math.abs(v));
+function baseText(t){
+  const b=t.baseline; if(!b) return 'No baseline for this task.';
+  return `Baseline: ${fmtD(d2n(b.start))} → ${fmtD(d2n(b.finish))} (${fmtDur(b.days)}). Start variance ${fmtVar(startVar(t))}, finish variance ${fmtVar(finishVar(t))}.`;
+}
+
+/* ---------- allocation ---------- */
+function allocation(){
+  const m=new Map(doc.people.map(p=>[p.id,new Map()]));
+  for(const a of doc.assignments){
+    const r=sched.get(a.taskId), pm=m.get(a.personId);
+    if(!r||!pm||r.sum||r.f<=r.s) continue;
+    for(let d=Math.floor(r.s/DAYH+1e-9);d<=dayOfEnd(r.f);d++){
+      const ov=Math.min(r.f,(d+1)*DAYH)-Math.max(r.s,d*DAYH);
+      if(ov<=1e-9) continue;
+      const h=a.hoursPerDay*ov/DAYH*(r.cap?.get(d)??1), n=workDay(d);
+      if(h<=1e-9) continue;
+      let c=pm.get(n); if(!c){c={h:0,items:[]};pm.set(n,c);}
+      c.h=rnd(c.h+h); c.items.push({id:a.taskId,h});
+    }
+  }
+  return m;
+}
+function availH(p,n){
+  const ds=n2d(n), e=p.exceptions.find(x=>x.date===ds);
+  if(e) return +e.hours;
+  if(!isWork(n)) return 0;
+  return p.week?+p.week[dow(n)]:+p.hoursPerDay;
+}
+/* short text for a weekly pattern, Mon..Fri (and Sat, Sun when they have hours): "8 8 8 8 0" */
+function weekText(p){
+  if(!p.week) return 'default';
+  const ds=[1,2,3,4,5].concat([6,0].filter(d=>p.week[d]>0));
+  return ds.map(d=>DOW[d][0]+fmtH(p.week[d])).join(' ');
+}
+function taskWork(id){
+  const r=sched.get(id), t=byId.get(id)||doc.tasks.find(x=>x.id===id); if(!r||r.sum||!t) return 0;
+  return (asgByTask.get(id)||[]).reduce((s,a)=>s+a.hoursPerDay*leafDays(t),0);
+}
+
+/* ---------- text ---------- */
+function predText(t){
+  return t.deps.map(d=>{
+    const f=info.get(d.taskId); if(!f) return '';
+    const l=+d.lagDays||0;
+    return f.num+(d.type&&d.type!=='FS'?d.type:'')+(l?(l>0?'+':'')+fmtH(l)+'d':'');
+  }).filter(Boolean).join(', ');
+}
+function resText(id){
+  return (asgByTask.get(id)||[]).map(a=>{
+    const p=personById.get(a.personId); if(!p) return '';
+    return p.name+(a.hoursPerDay!=p.hoursPerDay?`[${fmtH(a.hoursPerDay)}h]`:'');
+  }).filter(Boolean).join(', ');
+}
+function cellText(t,k){
+  const f=info.get(t.id), r=sched.get(t.id);
+  switch(k){
+    case 'num': return f.num;
+    case 'wbs': return f.wbs;
+    case 'dur': return f.summary?fmtDur((r.f-r.s)/DAYH):fmtDur(t.milestone?0:+t.durationDays||0);
+    case 'start': return fmtD(workDay(r.sd));
+    case 'finish': return fmtD(workDay(r.fd));
+    case 'pred': return predText(t);
+    case 'res': return resText(t.id);
+    case 'pct': return (f.summary?f.pct:(t.percentComplete||0))+'%';
+    case 'ext': return f.summary?'':t.extendForTimeOff?'Yes':'No';
+    case 'slack': return fmtDur((slack.get(t.id)||0)/DAYH);
+    case 'bvar': return t.baseline?fmtVar(finishVar(t)):'';
+  }
+  return '';
+}
+function parseDur(v){
+  const m=/^(\d*\.?\d+)\s*(d|days?|h|hrs?|hours?|w|wks?|weeks?)?$/i.exec(v.trim());
+  if(!m) return null;
+  const x=parseFloat(m[1]), u=(m[2]||(durH?'h':'d'))[0].toLowerCase();
+  return u==='h'?x/DAYH:u==='w'?x*5:x;
+}
+function parsePred(v,t){
+  const deps=[];
+  for(const part of v.split(/[,;]/)){
+    const s=part.trim(); if(!s) continue;
+    const m=/^(\d+)\s*(FS|SS|FF|SF)?\s*(?:([+-])\s*(\d*\.?\d+)\s*(d|h|w)?)?$/i.exec(s);
+    if(!m) return {err:`Cannot read predecessor "${s}". Examples: 3, 5+2d, 4SS, 6FF-1d`};
+    const p=doc.tasks[+m[1]-1];
+    if(!p) return {err:`Task ${m[1]} does not exist.`};
+    if(p.id===t.id) return {err:'A task cannot be its own predecessor.'};
+    if(descendants(p.id).has(t.id)) return {err:`Task ${m[1]} is the summary task of this task. A task cannot link to its own summary task.`};
+    if(descendants(t.id).has(p.id)) return {err:`Task ${m[1]} is a child task of this summary task. A summary task cannot link to its own child task.`};
+    let lag=m[3]?parseFloat(m[4])*(m[3]==='-'?-1:1):0;
+    const u=(m[5]||'d').toLowerCase(); if(u==='h') lag/=DAYH; if(u==='w') lag*=5;
+    if(!deps.some(d=>d.taskId===p.id)) deps.push({taskId:p.id,type:(m[2]||'FS').toUpperCase(),lagDays:lag});
+  }
+  return {deps};
+}
+
+/* ---------- change / undo ---------- */
+/* A task start before the project start moves the project start to that date */
+let startMoved=null;
+function setTaskStart(t,ds){ t.start=ds; if(ds<doc.project.start){ doc.project.start=ds; startMoved=ds; } }
+function change(fn,opt){
+  const snap=JSON.stringify(doc);
+  const keepDefault=rows[sel.row]?.id;
+  const r=fn();
+  if(r===false) return;
+  undoStack.push(snap); if(undoStack.length>200) undoStack.shift(); redoStack=[];
+  const moved=startMoved; startMoved=null;
+  afterChange(r!==undefined?r:keepDefault,opt);
+  if(normNote){ setMsg(normNote,true); normNote=null; }
+  else if(moved) setMsg(`The project start moved to ${fmtD(d2n(moved))}, so that the task can start on that date.`);
+}
+function afterChange(keep,opt){ normalize(); dirty=true; scheduleAutosave(); renderAll(keep,opt); }
+function undo(){ if(!undoStack.length) return; redoStack.push(JSON.stringify(doc)); doc=JSON.parse(undoStack.pop()); afterChange(); setMsg('Undo'); }
+function redo(){ if(!redoStack.length) return; undoStack.push(JSON.stringify(doc)); doc=JSON.parse(redoStack.pop()); afterChange(); setMsg('Redo'); }
+function setMsg(m,bad){ msg=m; msgBad=!!bad; renderStatus(); }
+
+/* ---------- render ---------- */
+function renderAll(keep,opt={}){
+  schedule(); buildRows(); computeSlack(); computeWarnings();
+  if(keep!==undefined){ const i=keep===null?rows.length:rows.findIndex(t=>t.id===keep); if(i>=0) sel.row=i; }
+  sel.row=Math.max(0,Math.min(sel.row,rows.length));
+  if(keep!==undefined) sel.anchor=sel.row;
+  sel.anchor=Math.max(0,Math.min(sel.anchor,rows.length));
+  renderGrid(); renderChart();
+  if(view==='people'&&!opt.noPeople) renderPeople();
+  if(view==='avail') renderAvail();
+  renderStatus(); updateTitle();
+}
+function renderGridHead(){
+  setGcols();
+  $('#gridHead').innerHTML=cols().map(c=>`<div class="c-${c.k}"${c.tip?` title="${esc(c.tip)}"`:''}>${c.t}${c.rz?`<span class="cr" data-cr="${c.k}" title="Drag to change the column width. Double-click to reset."></span>`:''}</div>`).join('');
+}
+function renderGrid(){
+  let h='';
+  const [sa,sb]=selBounds();
+  rows.forEach((t,ri)=>{
+    const f=info.get(t.id);
+    h+=`<div class="gr${f.summary?' sum':''}${ri>=sa&&ri<=sb?' sel':''}" data-r="${ri}">`;
+    for(const c of cols()){
+      const cur=ri===sel.row&&c.k===sel.col?' cur':'';
+      if(c.k==='name'){
+        const tg=f.summary?`<span class="tg" data-tg="${t.id}">${t.collapsed?'&#9656;':'&#9662;'}</span>`:'<span class="tg"></span>';
+        const ms=t.milestone&&!f.summary?'<span class="msi">&#9670;</span>':'';
+        const w=taskWarn.get(t.id), r=sched.get(t.id);
+        const wi=w?`<span class="wi" title="${esc(w.join('\n'))}">&#9888;</span>`:'';
+        const xb=r.lost?`<span class="xb" title="${esc(extText(t))}">+${fmtDur(r.extDays)}</span>`:'';
+        h+=`<div class="gc c-name${cur}" data-c="name" style="padding-left:${4+f.level*14}px" title="${esc(t.name+(t.notes?'\n'+t.notes:''))}">${tg}${ms}${wi}${xb}${esc(t.name)}</div>`;
+      }else if(c.k==='ext'){
+        h+=`<div class="gc c-ext${cur}" data-c="ext">${f.summary?'':`<span class="xc" data-x="${t.id}">${t.extendForTimeOff?'&#9745;':'&#9744;'}</span>`}</div>`;
+      }else if(c.k==='start'&&!f.summary){
+        const k=startKind(t), ic=k==='pred'?'<span class="sk skp">&#8627;</span>':k==='pin'?'<span class="sk skn">&#128204;</span>':'<span class="sk"></span>';
+        h+=`<div class="gc c-start${cur}" data-c="start" title="${esc(startText(t))}">${ic}${esc(cellText(t,'start'))}</div>`;
+      }else if(c.k==='slack'){
+        h+=`<div class="gc c-slack${isCrit(t.id)?' critc':''}${cur}" data-c="slack" title="${isCrit(t.id)?'Critical: a delay to this task delays the project finish':'The task can slip this much before the project finish moves'}">${esc(cellText(t,'slack'))}</div>`;
+      }else if(c.k==='bvar'){
+        const v=finishVar(t);
+        h+=`<div class="gc c-bvar${v>0?' late':v<0?' early':''}${cur}" data-c="bvar" title="${esc(baseText(t))}">${esc(cellText(t,'bvar'))}</div>`;
+      }else if(c.k==='finish'&&sched.get(t.id).lost){
+        h+=`<div class="gc c-finish xf${cur}" data-c="finish" title="${esc(extText(t))}">${esc(cellText(t,c.k))}</div>`;
+      }else h+=`<div class="gc c-${c.k}${cur}" data-c="${c.k}">${esc(cellText(t,c.k))}</div>`;
+    }
+    h+='</div>';
+  });
+  const bi=rows.length;
+  h+=`<div class="gr blank${bi===sel.row?' sel':''}" data-r="${bi}">`+cols().map(c=>`<div class="gc c-${c.k}${bi===sel.row&&c.k===sel.col?' cur':''}" data-c="${c.k}">${c.k==='name'?'<span class="hint">Type a new task&hellip;</span>':''}</div>`).join('')+'</div>';
+  $('#gridBody').innerHTML=h;
+}
+
+const UNIT_KEY={day:n=>n,week:mondayOf,month:n=>{const [y,m]=ymd(n);return y*12+m},year:n=>ymd(n)[0]};
+function unitLabel(u,n){
+  const [y,m,d]=ymd(n);
+  if(u==='day') return String(d);
+  if(u==='week') return zoom==='day'?'w/c '+fmtD(n):String(d).padStart(2,'0')+' '+MON[m];
+  if(u==='month') return zoom==='week'?MON[m]+' '+y:MON[m];
+  return String(y);
+}
+function computeRange(){
+  let a=cal.n0, b=a+56;
+  for(const r of sched.values()){ const s=workDay(r.sd), f=workDay(r.fd); if(s<a)a=s; if(f>b)b=f; }
+  a=mondayOf(a);
+  if(zoom==='month'){ const [y,m]=ymd(a); a=Math.round(Date.UTC(y,m,1)/864e5); }
+  b+=zoom==='day'?28:zoom==='week'?70:180;
+  V={a,b,dw:DW[zoom]};
+}
+const xN=n=>(n-V.a)*V.dw;
+function xS(h){const i=Math.floor(h/DAYH+1e-9);return xN(workDay(i))+(h-i*DAYH)/DAYH*V.dw;}
+function xE(h){const i=dayOfEnd(h);return xN(workDay(i))+(h-i*DAYH)/DAYH*V.dw;}
+const msX=r=>r.atEnd?xE(r.s):xS(r.s);
+const isMs=t=>t.milestone&&!info.get(t.id).summary;
+function barStart(t){const r=sched.get(t.id);return isMs(t)?msX(r)-7:xS(r.s);}
+function barEnd(t){const r=sched.get(t.id);return isMs(t)?msX(r)+7:Math.max(xS(r.s)+2,xE(r.f));}
+
+/* the timeline header for the days a..b (SVG content; x is relative to V.a) */
+function headSvg(a,b){
+  const cfg={day:['week','day'],week:['month','week'],month:['year','month']}[zoom];
+  let h='';
+  cfg.forEach((u,row)=>{
+    const key=UNIT_KEY[u]; let st=a;
+    for(let n=a+1;n<=b+1;n++){
+      if(n===b+1||key(n)!==key(st)){
+        const x=xN(st), w=(n-st)*V.dw, we=u==='day'&&!isWork(st)?' we':'';
+        h+=`<svg x="${x}" y="${row*18}" width="${w}" height="18"><rect class="hc" x="0" y="0" width="${w}" height="18"/>${w>12?`<text class="ht${we}" x="${u==='day'?w/2:3}" y="13"${u==='day'?' text-anchor="middle"':''}>${unitLabel(u,st)}</text>`:''}</svg>`;
+        st=n;
+      }
+    }
+  });
+  return h;
+}
+function renderHead(){
+  $('#chartHead').innerHTML=`<svg width="${(V.b-V.a+1)*V.dw}" height="36">${headSvg(V.a,V.b)}</svg>`;
+}
+function renderChart(){
+  computeRange(); renderHead();
+  $('#chartBody').innerHTML=`<svg id="chartSvg" width="${(V.b-V.a+1)*V.dw}" height="${(rows.length+1)*RH}">${bodySvg(rows,V.a,V.b,false)}</svg>`;
+}
+/* the timeline bars of the rows rs for the days a..b (SVG content; x is relative to V.a).
+   exp: for the image export, without the selection, the drag handles and the blank row */
+function bodySvg(rs,a,b,exp){
+  const x0=xN(a), x9=xN(b+1), H=(rs.length+(exp?0:1))*RH, dw=V.dw;
+  let s=`<defs><marker id="ah" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L6,3L0,6z" class="ahd"/></marker><marker id="ahc" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L6,3L0,6z" fill="#dc2626"/></marker><marker id="ahl" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L6,3L0,6z" fill="#16a34a"/></marker><pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="#ede9fe"/><rect width="2" height="5" fill="#7c3aed"/></pattern></defs>`;
+  if(zoom!=='month') for(let n=a;n<=b;n++) if(!isWork(n)) s+=`<rect class="nw" x="${xN(n)}" y="0" width="${dw}" height="${H}"/>`;
+  const gk=UNIT_KEY[zoom==='day'?'week':'month'];
+  for(let n=a+1;n<=b;n++) if(gk(n)!==gk(n-1)) s+=`<line class="vl" x1="${xN(n)}" x2="${xN(n)}" y1="0" y2="${H}"/>`;
+  for(let i=1;i*RH<=H;i++) s+=`<line class="rl" x1="${x0}" x2="${x9}" y1="${i*RH-.5}" y2="${i*RH-.5}"/>`;
+  if(!exp){
+    const [sa,sb]=selBounds();
+    s+=`<rect id="selRow" class="selr" x="${x0}" y="${sa*RH}" width="${x9-x0}" height="${(sb-sa+1)*RH}"/>`;
+  }
+  const tn=todayN(); if(tn>=a&&tn<=b) s+=`<line class="today" x1="${xN(tn)}" x2="${xN(tn)}" y1="0" y2="${H}"/>`;
+  const rowOf=new Map(rs.map((t,i)=>[t.id,i]));
+  let ar='';
+  rs.forEach((t,si)=>{ for(const d of t.deps){ const pi=rowOf.get(d.taskId); if(pi!=null) ar+=arrowPath(byId.get(d.taskId),pi,t,si,d.type||'FS',critOn&&isCritLink(d.taskId,t.id)?' crit':''); } });
+  let bars='';
+  rs.forEach((t,ri)=>{
+    const f=info.get(t.id), r=sched.get(t.id), y=ri*RH;
+    /* baseline: a thin grey bar under the task bar */
+    if(baseOn&&t.baseline){
+      const b=t.baseline, a=xN(d2n(b.start)), e=xN(d2n(b.finish)+1);
+      bars+=b.days>0||!t.milestone?`<rect class="base" x="${a}" y="${y+18}" width="${Math.max(2,e-a)}" height="3"><title>${esc(baseText(t))}</title></rect>`
+        :`<path class="base" d="M${r.atEnd?a+V.dw:a} ${y+15}l4 4l-4 4l-4-4z"><title>${esc(baseText(t))}</title></path>`;
+    }
+    if(f.summary){
+      const x1=xS(r.s), x2=Math.max(x1+8,xE(r.f));
+      bars+=`<path class="sumb" d="M${x1} ${y+6}H${x2}V${y+16}L${x2-4} ${y+11}H${x1+4}L${x1} ${y+16}Z"/>`;
+      if(barNames) bars+=`<text class="bl bns" x="${x2+6}" y="${y+15}">${esc(t.name)}</text>`;
+    }else if(t.milestone){
+      const x=msX(r);
+      if(startKind(t)==='pin') bars+=pinMark(x,y);
+      bars+=`<g class="task" data-id="${t.id}"><path class="msd${critOn&&isCrit(t.id)?' crit':''}" d="M${x} ${y+4}l7 7l-7 7l-7-7z"/><title>${esc(t.name+'\n'+startText(t))}</title></g><text class="bl" x="${x+11}" y="${y+15}">${barNames?`<tspan class="bno">${esc(t.name)}</tspan> `:''}${fmtD(workDay(r.sd))}</text>`;
+    }else{
+      const x1=xS(r.s), x2=Math.max(x1+2,xE(r.f)), w=x2-x1, p=(t.percentComplete||0)/100, warn=taskWarn.get(t.id);
+      const inName=barNames&&textW(t.name)+8<=w, outName=barNames&&!inName;
+      let hz='';
+      if(r.cap) for(const [d,c] of r.cap){
+        const n=workDay(d), a=Math.max(x1,xN(n)), b=Math.min(x2,xN(n+1));
+        if(b>a) hz+=`<rect class="hatch" x="${a}" y="${y+5}" width="${b-a}" height="12" opacity="${(0.35+0.65*(1-c)).toFixed(2)}"/>`;
+      }
+      bars+=`<g class="task" data-id="${t.id}"><rect class="bar${warn?' warnb':''}${critOn&&isCrit(t.id)?' crit':''}" x="${x1}" y="${y+5}" width="${w}" height="12" rx="2"/>${hz}`+(p?`<rect class="prog" x="${x1}" y="${barNames?y+14:y+9}" width="${w*p}" height="${barNames?3:4}"/>`:'')+(inName?`<text class="bni" x="${x1+4}" y="${y+14.5}">${esc(t.name)}</text>`:'')+(exp?'':`<rect class="hdl" x="${x2-4}" y="${y+4}" width="8" height="14"/>`)+
+        `<title>${esc([t.name,startText(t),...(warn||[]),r.lost?extText(t):''].filter(Boolean).join('\n'))}</title></g>`;
+      if(startKind(t)==='pin') bars+=pinMark(x1,y);
+      const rt=resText(t.id);
+      if(rt||r.lost||warn||outName) bars+=`<text class="bl" x="${x2+6}" y="${y+15}">${warn?'<tspan class="wl">&#9888; </tspan>':''}${outName?`<tspan class="bno">${esc(t.name)}</tspan>${rt?' \u00b7 ':''}`:''}${esc(rt)}${r.lost?`<tspan class="xl"> +${fmtDur(r.extDays)} time off</tspan>`:''}</text>`;
+    }
+  });
+  s+=`<g>${ar}</g>${bars}`;
+  if(!exp) s+=`<rect id="ghost" class="ghost" x="0" y="0" width="0" height="0"/><line id="linkLine" class="linkl" x1="0" y1="0" x2="0" y2="0" marker-end="url(#ahl)"/>`;
+  return s;
+}
+/* a small pin at the start of a bar with a pinned start date */
+const pinMark=(x,y)=>`<g class="pinm"><line x1="${x}" x2="${x}" y1="${y+1}" y2="${y+20}"/><circle cx="${x}" cy="${y+3}" r="2.6"/></g>`;
+/* Arrow for a link. FS: predecessor end -> successor start. SS: start -> start. FF: end -> end. SF: start -> end. */
+function arrowPath(p,pi,t,si,type='FS',cls=''){
+  const c=`arr${cls}`, mk=cls?'url(#ahc)':'url(#ah)', py=pi*RH+11, sy=si*RH+11;
+  if(type==='SS'){ const px=barStart(p), tx=barStart(t), x0=Math.min(px,tx)-8; return `<path class="${c}" d="M${px} ${py}H${x0}V${sy}H${tx-1}" marker-end="${mk}"/>`; }
+  if(type==='FF'){ const px=barEnd(p), tx=barEnd(t), x0=Math.max(px,tx)+8; return `<path class="${c}" d="M${px} ${py}H${x0}V${sy}H${tx+1}" marker-end="${mk}"/>`; }
+  if(type==='SF'){ const px=barStart(p), tx=barEnd(t), my=si>pi?si*RH:si*RH+RH; return `<path class="${c}" d="M${px} ${py}h-6V${my}H${tx+8}V${sy}H${tx+1}" marker-end="${mk}"/>`; }
+  const px=barEnd(p), down=si>pi, ms=isMs(t);
+  const tx=ms?msX(sched.get(t.id)):xS(sched.get(t.id).s)+3;
+  const ty=down?si*RH+(ms?4:5):si*RH+(ms?18:17);
+  if(tx>=px+4) return `<path class="${c}" d="M${px} ${py}H${tx}V${ty}" marker-end="${mk}"/>`;
+  const my=down?pi*RH+RH:pi*RH, sx=barStart(t);
+  return `<path class="${c}" d="M${px} ${py}h5V${my}H${sx-8}V${sy}H${sx-1}" marker-end="${mk}"/>`;
+}
+
+function renderStatus(){
+  let fin=-Infinity, work=0;
+  for(const r of sched.values()) fin=Math.max(fin,r.fd);
+  for(const t of doc.tasks) work+=taskWork(t.id);
+  const L=$('#statusL');
+  if(schedErrs.length){ L.className='err'; L.textContent=schedErrs.join(' · '); }
+  else { L.className=msgBad?'err':''; L.textContent=msg; }
+  const t=rows[sel.row];
+  const ns=selTasks().length;
+  const st=ns>1?`${ns} rows selected · `:t?`Task ${info.get(t.id).num}: ${t.name} · `:'';
+  $('#statusR').textContent=st+`${doc.tasks.length} tasks · ${doc.people.length} people · Finish ${fin>-Infinity?fmtD(workDay(fin)):'-'} · Work ${fmtH(work)} h`+(taskWarn.size?` · \u26a0 ${taskWarn.size} task(s) with availability warnings`:'');
+  $('#durHours').parentElement.title=`Show and type durations in hours (1 day = ${fmtH(DAYH)} h)`;
+  $('#bUndo').disabled=!undoStack.length; $('#bRedo').disabled=!redoStack.length;
+}
+function updateTitle(){
+  document.title=(dirty?'• ':'')+fileName+' – TechProject';
+  const fi=$('#fileInfo');
+  fi.textContent=doc.project.name+' · '+fileName+(dirty?' (unsaved)':'')+(canWrite?'':' · download mode');
+  fi.title=canWrite?(fileHandle?'Save writes to '+fileName:'Save asks for a file (Save as)'):DL_NOTE;
+  $('#bSave').title=canWrite?(fileHandle?`Save to ${fileName} (Ctrl+S)`:'Save to a file that you choose (Ctrl+S)'):'Download the plan to the downloads folder (Ctrl+S)';
+  $('#bSaveAs').title=canWrite?'Save to a new file (Ctrl+Shift+S)':'Download the plan with a new file name (Ctrl+Shift+S)';
+}
+
+/* ---------- selection & grid editing ---------- */
+/* The selection is the row range anchor..row. sel.row is the active row; sel.col is the active cell. */
+function selBounds(){
+  const a=Math.min(sel.anchor,sel.row), b=Math.max(sel.anchor,sel.row);
+  return a===b?[a,b]:[a,Math.min(b,rows.length-1)];
+}
+const selTasks=()=>{ const [a,b]=selBounds(); return rows.slice(a,b+1); };
+function setSel(r,c,extend){
+  if(editing) return;
+  sel.row=Math.max(0,Math.min(r,rows.length));
+  if(!extend) sel.anchor=sel.row;
+  if(c) sel.col=c;
+  $$('#gridBody .sel').forEach(e=>e.classList.remove('sel'));
+  $$('#gridBody .cur').forEach(e=>e.classList.remove('cur'));
+  const [a,b]=selBounds();
+  for(let i=a;i<=b;i++) $(`#gridBody .gr[data-r="${i}"]`)?.classList.add('sel');
+  const row=$(`#gridBody .gr[data-r="${sel.row}"]`);
+  if(row){ const cell=row.querySelector(`[data-c="${sel.col}"]`); if(cell){cell.classList.add('cur'); cell.scrollIntoView({block:'nearest',inline:'nearest'});} }
+  const sr=$('#selRow'); if(sr){ sr.setAttribute('y',a*RH); sr.setAttribute('height',(b-a+1)*RH); }
+  renderStatus();
+}
+const cellEl=(r,c)=>$(`#gridBody .gr[data-r="${r}"] [data-c="${c}"]`);
+function startEdit(text){
+  const col=cols().find(c=>c.k===sel.col); if(!col||!col.ed) return;
+  const t=rows[sel.row];
+  if(!t&&sel.col!=='name') return;
+  if(t&&info.get(t.id).summary&&['dur','start','finish'].includes(sel.col)){ setMsg('Summary tasks get their dates from their child tasks.'); return; }
+  if(sel.col==='res'){ openTaskDlg(t); return; }
+  if(sel.col==='ext'){ toggleExt(); return; }
+  const cell=cellEl(sel.row,sel.col); if(!cell) return;
+  const inp=document.createElement('input'); inp.className='ed';
+  if(sel.col==='start'||sel.col==='finish'){
+    const r=sched.get(t.id); inp.value=text!=null?text:fmtD(workDay(sel.col==='start'?r.sd:r.fd));
+  }else{
+    inp.value=text!=null?text:!t?'':sel.col==='name'?t.name:sel.col==='dur'?durInput(t.milestone?0:t.durationDays):sel.col==='pred'?predText(t):String(t.percentComplete||0);
+  }
+  cell.textContent=''; cell.appendChild(inp); inp.focus();
+  if(text==null) inp.select();
+  editing={inp,row:sel.row,col:sel.col};
+  if(sel.col==='start'||sel.col==='finish') openCalPop(inp,sel.col==='start'&&isDate(t.start));
+  inp.addEventListener('keydown',e=>{
+    e.stopPropagation();
+    if(e.key==='Enter'){ e.preventDefault(); commitEdit(true); setSel(sel.row+1); }
+    else if(e.key==='Escape'){ e.preventDefault(); closeCalPop(); editing=null; renderAll(); $('#gridPane').focus(); }
+    else if(e.key==='Tab'){ e.preventDefault(); commitEdit(true); moveCol(e.shiftKey?-1:1); }
+  });
+  inp.addEventListener('blur',()=>{ if(editing&&editing.inp===inp) commitEdit(false); });
+}
+/* Calendar for a date cell. It shows YY-MM-DD and keeps the focus in the cell, so you can also type the date. */
+let calPop=null;
+function openCalPop(inp,clearable){
+  closeCalPop();
+  let picked=parseDateLoose(inp.value)||n2d(todayN()), [y,m]=ymd(d2n(picked));
+  const pop=document.createElement('div'); pop.className='calpop';
+  const draw=()=>{
+    const first=Math.round(Date.UTC(y,m,1)/864e5), st=mondayOf(first), tn=todayN();
+    let h=`<div class="cph"><button data-nav="-1" title="Previous month">&lsaquo;</button><b>${y}-${String(m+1).padStart(2,'0')} &nbsp;${MON[m]}</b><button data-nav="1" title="Next month">&rsaquo;</button></div><div class="cpg">`+['M','T','W','T','F','S','S'].map(x=>`<i>${x}</i>`).join('');
+    for(let n=st;n<st+42;n++){
+      const [,mm,dd]=ymd(n);
+      h+=`<span data-n="${n}" title="${fmtD(n)}${cal.hol.has(n)?' holiday':''}" class="${mm!==m?'om ':''}${isWork(n)?'':'nw '}${n2d(n)===picked?'cs ':''}${n===tn?'ct':''}">${dd}</span>`;
+    }
+    pop.innerHTML=h+'</div><div class="cpf">'+(clearable?'<button data-clear title="Remove the pinned date">No pin</button> ':'')+'<button data-today>Today</button></div>';
+  };
+  pop.addEventListener('mousedown',e=>e.preventDefault());
+  pop.addEventListener('click',e=>{
+    const nv=e.target.closest('[data-nav]');
+    if(nv){ m+=+nv.dataset.nav; if(m<0){m=11;y--;} if(m>11){m=0;y++;} draw(); return; }
+    if(e.target.closest('[data-clear]')){ inp.value=''; commitEdit(true); return; }
+    const dn=e.target.closest('[data-n]'), td=e.target.closest('[data-today]');
+    if(dn||td){ inp.value=fmtD(td?todayN():+dn.dataset.n); commitEdit(true); }
+  });
+  /* the calendar follows the typed date */
+  inp.addEventListener('input',()=>{ const p=parseDateLoose(inp.value); if(p){ picked=p; [y,m]=ymd(d2n(p)); draw(); } });
+  draw(); document.body.appendChild(pop); calPop=pop;
+  const rc=inp.getBoundingClientRect(), ph=pop.offsetHeight;
+  pop.style.left=Math.min(rc.left,window.innerWidth-pop.offsetWidth-4)+'px';
+  pop.style.top=(rc.bottom+ph+4>window.innerHeight?rc.top-ph-4:rc.bottom+3)+'px';
+}
+function closeCalPop(){ if(calPop){ calPop.remove(); calPop=null; } }
+function commitEdit(refocus){
+  closeCalPop();
+  const {inp,row,col}=editing; editing=null;
+  applyCell(row,col,inp.value.trim());
+  if(refocus) $('#gridPane').focus();
+}
+function applyCell(row,col,v){
+  const t=rows[row];
+  if(!t){
+    if(col==='name'&&v) change(()=>{ const last=doc.tasks[doc.tasks.length-1], nt=newTask(v); nt.parentId=last?last.parentId:null; doc.tasks.push(nt); return nt.id; });
+    else renderAll();
+    return;
+  }
+  if(col==='start'&&!v){ if(!isDate(t.start)) return renderAll(); change(()=>{ delete t.start; }); return setMsg('The pin is removed. The task starts at the project start or after its predecessors.'); }
+  if((col==='name'&&v===t.name)||(!v&&col!=='name'&&col!=='pred')) return renderAll();
+  let err='';
+  change(()=>{ err=setCell(t,col,v,sched.get(t.id).s); if(err) return false; });
+  if(err){ setMsg(err,true); renderAll(); }
+}
+/* Set one cell value on task t. s0 = the scheduled start (hours) for a finish date. Returns an error text, or ''. Changes nothing on error. */
+function setCell(t,col,v,s0){
+  if(info.get(t.id)?.summary&&['dur','start','finish'].includes(col)) return 'Summary tasks get their dates from their child tasks.';
+  switch(col){
+    case 'name': t.name=v; return '';
+    case 'dur': {
+      const d=parseDur(v); if(d==null) return `Cannot read duration "${v}". Example: 2.5d, 20h, 1w`;
+      t.milestone=d===0; t.durationDays=rnd(d); return '';
+    }
+    case 'start': {
+      const ds=parseDateLoose(v); if(!ds) return `Cannot read date "${v}".`;
+      setTaskStart(t,ds); return '';
+    }
+    case 'finish': {
+      const ds=parseDateLoose(v); if(!ds) return `Cannot read date "${v}".`;
+      const s=s0??workIndex(d2n(isDate(t.start)?t.start:doc.project.start))*DAYH;
+      const d=progressH(t,s,(workIndex(d2n(ds))+1)*DAYH)/DAYH;
+      if(d<=0) return 'The finish date must be after the start.';
+      t.durationDays=rnd(d); t.milestone=false; return '';
+    }
+    case 'pred': { const p=parsePred(v,t); if(p.err) return p.err; t.deps=p.deps; return ''; }
+    case 'res': return setRes(t,v);
+    case 'pct': t.percentComplete=Math.min(100,Math.max(0,Math.round(num(v.replace('%',''),0)))); return '';
+  }
+  return '';
+}
+/* Resources text "Anna, Ben[4h]" -> assignments. People are found by name. */
+function setRes(t,v){
+  if(info.get(t.id)?.summary) return 'Summary tasks take no resources.';
+  const list=[], unknown=[];
+  for(const part of v.split(/[,;]/)){
+    const s=part.trim(); if(!s) continue;
+    const m=/^(.*?)\s*(?:\[\s*(\d*\.?\d+)\s*h?\s*\])?$/i.exec(s), nm=m[1].trim().toLowerCase();
+    const p=doc.people.find(x=>x.name.trim().toLowerCase()===nm);
+    if(!p){ unknown.push(m[1].trim()); continue; }
+    if(!list.some(a=>a.personId===p.id)) list.push({taskId:t.id,personId:p.id,hoursPerDay:m[2]?num(m[2],p.hoursPerDay):p.hoursPerDay});
+  }
+  doc.assignments=doc.assignments.filter(a=>a.taskId!==t.id).concat(list);
+  return unknown.length?`Unknown people: ${unknown.join(', ')}. Add them in the People view.`:'';
+}
+/* Dates as Excel shows them: 2026-11-02, 02/11/2026 (day first), 2-Nov-26, Mon 02 Nov 26 */
+function parseDateLoose(v){
+  v=v.trim(); if(isDate(v)) return v;
+  const iso=(y,m,d)=>{ if(y<100) y+=2000; const s=`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`; return isDate(s)?s:null; };
+  let m=/^(\d{4}-\d{2}-\d{2})[ T]/.exec(v); if(m&&isDate(m[1])) return m[1];
+  m=/^(\d{2})-(\d{1,2})-(\d{1,2})$/.exec(v); if(m) return iso(+m[1],+m[2],+m[3]); /* YY-MM-DD, as the tool shows dates */
+  m=/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2}|\d{4})$/.exec(v); if(m) return iso(+m[3],+m[2],+m[1]);
+  m=/^(?:[a-z]{3,9},?\s+)?(\d{1,2})[\s\-]+([a-z]{3,9})[\s\-,]+(\d{2}|\d{4})$/i.exec(v);
+  if(m){ const mo=MON.findIndex(x=>x.toLowerCase()===m[2].slice(0,3).toLowerCase()); return mo<0?null:iso(+m[3],mo+1,+m[1]); }
+  return null;
+}
+
+/* ---------- copy / paste ---------- */
+/* Column order for copy and for paste. A paste fills columns from the active cell to the right. */
+const PASTE_COLS=['name','dur','start','finish','pred','res','pct'];
+const CLIP_KEY='techproject.clip.v1';
+let clip=null;
+function copyCell(t,k){
+  const r=sched.get(t.id);
+  const v=k==='start'?n2d(workDay(r.sd)):k==='finish'?n2d(workDay(r.fd)):k==='name'?t.name:cellText(t,k);
+  return String(v).replace(/[\t\r\n]+/g,' ');
+}
+/* Copy the selected rows. The text goes to the clipboard (Excel reads it as a table). The full tasks stay in clip. */
+function copyTasks(){
+  const sel1=selTasks(); if(!sel1.length) return null;
+  const ids=new Set(); for(const t of sel1) for(const id of descendants(t.id)) ids.add(id);
+  const text=sel1.map(t=>PASTE_COLS.map(k=>copyCell(t,k)).join('\t')).join('\r\n');
+  clip={text,
+    tasks:JSON.parse(JSON.stringify(doc.tasks.filter(t=>ids.has(t.id)))),
+    assignments:doc.assignments.filter(a=>ids.has(a.taskId)).map(a=>({...a,personName:personById.get(a.personId)?.name||''}))};
+  try{ localStorage.setItem(CLIP_KEY,JSON.stringify(clip)); }catch(e){}
+  return {text,count:ids.size};
+}
+function pasteText(text){
+  const norm=s=>s.replace(/\r\n?/g,'\n').replace(/\n+$/,'');
+  let c=clip; if(!c){ try{ c=JSON.parse(localStorage.getItem(CLIP_KEY)||'null'); }catch(e){} }
+  if(c&&c.tasks&&norm(c.text)===norm(text)) return pasteTasks(c);
+  pasteTable(parseTSV(norm(text)));
+}
+function parseTSV(s){
+  const out=[]; let row=[], cell='', q=false;
+  for(let i=0;i<s.length;i++){
+    const ch=s[i];
+    if(q){ if(ch==='"'){ if(s[i+1]==='"'){cell+='"';i++;} else q=false; } else cell+=ch; }
+    else if(ch==='"'&&cell==='') q=true;
+    else if(ch==='\t'){ row.push(cell); cell=''; }
+    else if(ch==='\n'){ row.push(cell); out.push(row); row=[]; cell=''; }
+    else cell+=ch;
+  }
+  row.push(cell); out.push(row);
+  return out.map(r=>r.map(x=>x.replace(/\s+/g,' ').trim()));
+}
+/* Paste a table of text (from Excel or another program). From the active cell down, the rows update the tasks.
+   Below the last task, the rows make new tasks. */
+function pasteTable(tbl){
+  while(tbl.length&&tbl[tbl.length-1].every(x=>!x)) tbl.pop();
+  if(!tbl.length) return;
+  let c0=PASTE_COLS.indexOf(sel.col); if(c0<0) c0=0;
+  const first=selBounds()[0], warn=new Set();
+  let made=0, upd=0, n=0, firstId;
+  change(()=>{
+    const touched=[];
+    tbl.forEach((cells,i)=>{
+      let t=rows[first+i];
+      if(!t){
+        if(cells.every(x=>!x)) return;
+        const last=doc.tasks[doc.tasks.length-1];
+        t=newTask('New task'); t.parentId=last?last.parentId:null; doc.tasks.push(t); made++;
+      }else upd++;
+      touched.push([t,cells]);
+    });
+    if(tbl.some(r=>r.length>PASTE_COLS.length-c0)) warn.add('Columns after "%" were ignored.');
+    /* predecessors last, so that they can refer to the new tasks */
+    for(const pass of [1,2]) for(const [t,cells] of touched){
+      let s0=sched.get(t.id)?.s;
+      cells.forEach((v,j)=>{
+        const col=PASTE_COLS[c0+j]; if(!col||!v||(col==='pred')!==(pass===2)) return;
+        const e=setCell(t,col,v,s0); if(e) warn.add(e);
+        if(col==='start') s0=undefined;
+      });
+    }
+    n=touched.length; firstId=touched[0]?.[0].id;
+    return firstId;
+  });
+  if(n>1) setSel(sel.row+n-1,undefined,true);
+  setMsg(`Pasted ${n} row(s): ${made} new task(s), ${upd} task(s) updated.`+(warn.size?' '+[...warn].join(' '):''),warn.size>0);
+}
+/* Paste tasks that were copied in TechProject: insert them above the active row with their child tasks,
+   the links between them and their resources. */
+function pasteTasks(c){
+  const t0=rows[selBounds()[0]], map=new Map(c.tasks.map(t=>[t.id,uid('t')]));
+  const byName=new Map(doc.people.map(p=>[p.name.trim().toLowerCase(),p]));
+  let nts=[], lost=0;
+  change(()=>{
+    const parent=t0?t0.parentId:(doc.tasks[doc.tasks.length-1]?.parentId??null);
+    nts=c.tasks.map(t=>{
+      const x=JSON.parse(JSON.stringify(t));
+      x.id=map.get(t.id);
+      x.parentId=map.has(t.parentId)?map.get(t.parentId):parent;
+      x.deps=(x.deps||[]).filter(d=>map.has(d.taskId)).map(d=>({...d,taskId:map.get(d.taskId)}));
+      return x;
+    });
+    if(t0) doc.tasks.splice(doc.tasks.indexOf(t0),0,...nts); else doc.tasks.push(...nts);
+    for(const a of c.assignments||[]){
+      const p=a.personName?byName.get(a.personName.trim().toLowerCase()):personById.get(a.personId);
+      if(p) doc.assignments.push({taskId:map.get(a.taskId),personId:p.id,hoursPerDay:a.hoursPerDay}); else lost++;
+    }
+    return nts[0].id;
+  });
+  /* select the pasted rows: from the first to the last top-level pasted task */
+  const roots=c.tasks.filter(t=>!map.has(t.parentId)), lastId=map.get(roots[roots.length-1].id);
+  const end=rows.findIndex(t=>t.id===lastId);
+  if(end>sel.row) setSel(end,undefined,true);
+  setMsg(`Pasted ${nts.length} task(s).`+(lost?` ${lost} resource assignment(s) skipped: the person is not in this plan.`:''),lost>0);
+}
+function moveCol(d){
+  const eds=cols().map(c=>c.k);
+  let i=eds.indexOf(sel.col)+d; i=Math.max(0,Math.min(eds.length-1,i));
+  setSel(sel.row,eds[i]);
+}
+
+/* ---------- structure commands ---------- */
+const selTask=()=>rows[sel.row];
+function insertTask(){
+  const t=selTask();
+  change(()=>{
+    const nt=newTask('New task');
+    if(t){ nt.parentId=t.parentId; doc.tasks.splice(doc.tasks.indexOf(t),0,nt); } else doc.tasks.push(nt);
+    return nt.id;
+  });
+  sel.col='name'; setSel(sel.row,'name'); startEdit();
+}
+function descendants(id){
+  const out=new Set([id]);
+  for(const t of doc.tasks) if(t.parentId&&out.has(t.parentId)) out.add(t.id);
+  return out;
+}
+function deleteTask(noConfirm){
+  const list=selTasks(); if(!list.length) return;
+  const ids=new Set(); for(const t of list) for(const id of descendants(t.id)) ids.add(id);
+  if(!noConfirm&&ids.size>1&&!confirm(list.length===1?`Delete "${list[0].name}" and its ${ids.size-1} child task(s)?`:`Delete ${ids.size} tasks?`)) return;
+  const keep=rows.slice(selBounds()[1]+1).find(t=>!ids.has(t.id))?.id??null;
+  change(()=>{ doc.tasks=doc.tasks.filter(x=>!ids.has(x.id)); doc.assignments=doc.assignments.filter(a=>!ids.has(a.taskId)); return keep; });
+}
+function indent(){
+  const t=selTask(); if(!t) return;
+  const i=doc.tasks.indexOf(t), lv=info.get(t.id).level; let ps=null;
+  for(let j=i-1;j>=0;j--){ const x=doc.tasks[j], l=info.get(x.id).level; if(l<lv) break; if(l===lv){ps=x;break;} }
+  if(!ps) return setMsg('There is no task above at the same level.');
+  change(()=>{ t.parentId=ps.id; ps.collapsed=false; asgCheck(ps.id); });
+}
+function asgCheck(id){
+  if(doc.assignments.some(a=>a.taskId===id)) setMsg('The new summary task lost its resources. Summary tasks take no resources.');
+}
+function outdent(){
+  const t=selTask(); if(!t||!t.parentId) return;
+  const P=byId.get(t.parentId);
+  change(()=>{
+    const sibs=doc.tasks.filter(x=>x.parentId===P.id), k=sibs.indexOf(t);
+    const after=sibs.slice(k+1); for(const s of after) s.parentId=t.id;
+    if(after.length) asgCheck(t.id);
+    t.parentId=P.parentId;
+  });
+}
+function moveTask(d){
+  const t=selTask(); if(!t) return;
+  const sibs=doc.tasks.filter(x=>x.parentId===t.parentId), k=sibs.indexOf(t), o=sibs[k+d];
+  if(!o) return;
+  change(()=>{
+    const a=d<0?t:o, b=d<0?o:t; // move a in front of b
+    doc.tasks.splice(doc.tasks.indexOf(a),1);
+    doc.tasks.splice(doc.tasks.indexOf(b),0,a);
+  });
+}
+function linkTask(){
+  const t=selTask(), p=rows[sel.row-1];
+  if(!t||!p) return;
+  if(descendants(p.id).has(t.id)) return setMsg('A task cannot depend on its own summary task.');
+  if(t.deps.some(d=>d.taskId===p.id)) return;
+  change(()=>{ t.deps.push({taskId:p.id,type:'FS',lagDays:0}); });
+}
+/* Tick or clear "Extend for time off" on the selected tasks (the value of the first task decides) */
+function toggleExt(){
+  const list=selTasks().filter(t=>!info.get(t.id).summary); if(!list.length) return;
+  const v=!list[0].extendForTimeOff, a=sel.anchor, r=sel.row;
+  change(()=>{ for(const t of list){ if(v) t.extendForTimeOff=true; else delete t.extendForTimeOff; } });
+  sel.anchor=a; setSel(r,undefined,true);
+  if(v&&list.some(t=>!(asgByTask.get(t.id)||[]).length)) setMsg('A task with no people assigned is not changed by time off.');
+}
+/* Make task a a finish-to-start predecessor of task b (from a bar drag) */
+function linkTasks(a,b){
+  const na=info.get(a.id).num, nb=info.get(b.id).num;
+  if(descendants(a.id).has(b.id)||descendants(b.id).has(a.id)){ renderChart(); return setMsg('No link: a task cannot link to its own summary task.',true); }
+  if(b.deps.some(d=>d.taskId===a.id)){ renderChart(); return setMsg(`Task ${na} is already a predecessor of task ${nb}.`); }
+  /* test the new link for a circular dependency before it is kept */
+  const n0=schedErrs.length; b.deps.push({taskId:a.id,type:'FS',lagDays:0}); schedule();
+  const loop=schedErrs.length>n0; b.deps.pop(); schedule();
+  if(loop){ renderAll(); return setMsg(`No link: task ${nb} is already before task ${na}. This link would make a circular dependency.`,true); }
+  change(()=>{ b.deps.push({taskId:a.id,type:'FS',lagDays:0}); return b.id; });
+  setMsg(`Linked: task ${na} "${a.name}" is now a predecessor of task ${nb} "${b.name}".`);
+}
+function unlinkTask(){ const t=selTask(); if(t&&t.deps.length) change(()=>{t.deps=[];}); }
+
+/* ---------- task dialog ---------- */
+let dlgTask=null;
+function openTaskDlg(t){
+  if(!t) return;
+  dlgTask=t;
+  const f=info.get(t.id), r=sched.get(t.id), sum=f.summary;
+  $('#tdTitle').textContent=`Task ${f.num} – WBS ${f.wbs}`;
+  $('#tdName').value=t.name;
+  $('#tdDur').value=durInput(t.milestone?0:t.durationDays);
+  $('#tdDurLbl').textContent=durH?'Duration (hours)':'Duration (days)';
+  $('#tdStart').value=t.start||'';
+  $('#tdMs').checked=!!t.milestone;
+  $('#tdPct').value=t.percentComplete||0;
+  $('#tdPred').value=predText(t);
+  $('#tdNotes').value=t.notes||'';
+  $('#tdExt').checked=!!t.extendForTimeOff;
+  for(const id of ['#tdDur','#tdStart','#tdMs','#tdExt']) $(id).disabled=sum;
+  const w=taskWarn.get(t.id), xt=extText(t);
+  const sl=slack.get(t.id)||0;
+  $('#tdAvail').innerHTML=`<span class="${sl<0.01?'critc':'mute'}">${sl<0.01?'Critical: a delay to this task delays the project finish.':`Slack: ${fmtDur(sl/DAYH)} (the task can slip this much before the project finish moves).`}</span>\n`+
+    (t.baseline?`<span class="mute">${esc(baseText(t))}</span>\n`:'')+(xt?`<span class="xf">${esc(xt)}</span>\n`:'')+(w?`<span class="bad">&#9888; ${esc(w.join('\n⚠ '))}</span>`:'');
+  $('#tdSched').textContent=`Scheduled: ${fmtD(workDay(r.sd))} → ${fmtD(workDay(r.fd))} (${fmtDur((r.f-r.s)/DAYH)} elapsed)`+(sum?'':' · '+startText(t));
+  if(sum) $('#tdRes').innerHTML='<span class="mute">Summary tasks take no resources. Assign people to the child tasks.</span>';
+  else if(!doc.people.length) $('#tdRes').innerHTML='<span class="mute">No people yet. Add people in the People view.</span>';
+  else{
+    const as=new Map((asgByTask.get(t.id)||[]).map(a=>[a.personId,a]));
+    $('#tdRes').innerHTML='<table class="tbl"><thead><tr><th></th><th>Person</th><th>Role</th><th>Hours/day on this task</th></tr></thead><tbody>'+
+      doc.people.map(p=>{const a=as.get(p.id);return `<tr><td><input type="checkbox" data-p="${p.id}"${a?' checked':''}></td><td>${esc(p.name)}</td><td>${esc(p.role)}</td><td><input type="number" data-ph="${p.id}" min="0" max="24" step="0.5" value="${a?a.hoursPerDay:p.hoursPerDay}"></td></tr>`}).join('')+'</tbody></table>';
+  }
+  $('#tdErr').textContent='';
+  $('#taskDlg').showModal();
+  $('#tdName').focus();
+}
+function okTaskDlg(){
+  const t=dlgTask, sum=info.get(t.id).summary;
+  const d=parseDur($('#tdDur').value||'0'); if(!sum&&d==null) return $('#tdErr').textContent='Cannot read the duration. Example: 2, 2.5d, 4h, 1w';
+  const p=parsePred($('#tdPred').value,t); if(p.err) return $('#tdErr').textContent=p.err;
+  const st=$('#tdStart').value;
+  const asg=[...$$('#tdRes input[data-p]')].filter(c=>c.checked).map(c=>({taskId:t.id,personId:c.dataset.p,hoursPerDay:Math.max(0,num($(`#tdRes input[data-ph="${c.dataset.p}"]`).value,8))}));
+  $('#taskDlg').close();
+  change(()=>{
+    t.name=$('#tdName').value.trim()||t.name;
+    if(!sum){
+      t.milestone=$('#tdMs').checked||d===0; t.durationDays=t.milestone?0:rnd(d); if(isDate(st)) setTaskStart(t,st); else delete t.start;
+      if($('#tdExt').checked) t.extendForTimeOff=true; else delete t.extendForTimeOff;
+    }
+    t.percentComplete=Math.min(100,Math.max(0,Math.round(num($('#tdPct').value,0))));
+    t.deps=p.deps; t.notes=$('#tdNotes').value;
+    if(!sum){ doc.assignments=doc.assignments.filter(a=>a.taskId!==t.id).concat(asg); }
+  });
+  $('#gridPane').focus();
+}
+
+/* ---------- project dialog ---------- */
+const WD_ORDER=[1,2,3,4,5,6,0];
+function openProjDlg(){
+  const p=doc.project;
+  $('#pdName').value=p.name; $('#pdStart').value=p.start; $('#pdHours').value=p.hoursPerDay||8;
+  $('#pdWd').innerHTML=WD_ORDER.map(d=>`<label><input type="checkbox" data-wd="${d}"${p.workDays.includes(d)?' checked':''}> ${DOW[d]}</label>`).join('');
+  $('#pdHol').value=p.holidays.slice().sort((a,b)=>a.date<b.date?-1:1).map(h=>h.date+(h.note?' '+h.note:'')).join('\n');
+  $('#pdErr').textContent='';
+  $('#projDlg').showModal();
+}
+function okProjDlg(){
+  const st=$('#pdStart').value; if(!isDate(st)) return $('#pdErr').textContent='Set a valid project start date.';
+  const wd=[...$$('#pdWd input')].filter(c=>c.checked).map(c=>+c.dataset.wd).sort();
+  if(!wd.length) return $('#pdErr').textContent='Select at least one working day.';
+  const hol=[];
+  for(const line of $('#pdHol').value.split('\n')){
+    const s=line.trim(); if(!s) continue;
+    const m=/^(\d{4}-\d{2}-\d{2})\s*(.*)$/.exec(s);
+    if(!m||!isDate(m[1])) return $('#pdErr').textContent=`Cannot read holiday line "${s}". Use YYYY-MM-DD note.`;
+    hol.push({date:m[1],note:m[2]});
+  }
+  const hpd=num($('#pdHours').value,NaN);
+  if(!(hpd>=0.5&&hpd<=24)) return $('#pdErr').textContent='Hours per working day must be from 0.5 to 24.';
+  $('#projDlg').close();
+  let moved=0;
+  change(()=>{
+    const p=doc.project, old=p.start, oldH=p.hoursPerDay||8;
+    p.name=$('#pdName').value.trim()||'Project'; p.workDays=wd; p.holidays=hol; p.start=st;
+    if(st>old) for(const t of doc.tasks) if(isDate(t.start)&&t.start<=st) delete t.start;
+    if(hpd!==oldH){
+      /* people and assignments that used the old full day get the new full day */
+      p.hoursPerDay=hpd;
+      for(const x of doc.people){
+        if(x.hoursPerDay===oldH){ x.hoursPerDay=hpd; moved++; }
+        if(x.week) x.week=x.week.map(h=>h===oldH?hpd:h);
+      }
+      for(const a of doc.assignments) if(a.hoursPerDay===oldH){ a.hoursPerDay=hpd; moved++; }
+    }
+  });
+  if(moved) setMsg(`A working day is now ${fmtH(hpd)} h. People and assignments with a full day of the old hours now use ${fmtH(hpd)} h.`);
+}
+
+/* ---------- baseline dialog ---------- */
+function openBaseDlg(){
+  const n=doc.tasks.filter(t=>t.baseline).length, d=doc.project.baselineDate;
+  $('#bdInfo').innerHTML=n?`The baseline has <b>${n}</b> of ${doc.tasks.length} tasks${d?`, saved on <b>${fmtD(d2n(d))}</b>`:''}.`:'There is no baseline yet.';
+  $('#bdSel').textContent=`Set the baseline for the selected tasks only (${selTasks().length})`;
+  $('#bdSel').disabled=!selTasks().length; $('#bdClear').disabled=!n;
+  $('#baseDlg').showModal();
+}
+function setBaseline(list){
+  change(()=>{
+    for(const t of list){ const r=sched.get(t.id); t.baseline={start:n2d(workDay(r.sd)),finish:n2d(workDay(r.fd)),days:rnd((r.f-r.s)/DAYH)}; }
+    doc.project.baselineDate=n2d(todayN());
+  });
+  if(!baseOn) toggleSetting('base',true);
+  setMsg(`Baseline saved for ${list.length} task(s).`);
+}
+/* turn a display setting on or off: 'names', 'crit' or 'base' */
+function toggleSetting(k,v){
+  if(k==='crit') critOn=v; else if(k==='base') baseOn=v;
+  const el=$(k==='crit'?'#critOn':'#baseOn'); if(el) el.checked=v;
+  try{ localStorage.setItem('techproject.'+k,v?'1':'0'); }catch(e){}
+  if(!cols().some(c=>c.k===sel.col)) sel.col='name';
+  renderGridHead(); renderAll();
+}
+
+/* ---------- people view ---------- */
+function renderPeople(){
+  const alloc=allocation();
+  let h='';
+  for(const p of doc.people){
+    const asg=doc.assignments.filter(a=>a.personId===p.id);
+    const work=asg.reduce((s,a)=>s+a.hoursPerDay*leafDays(byId.get(a.taskId)),0);
+    let over=0; for(const [n,c] of alloc.get(p.id)) if(c.h>availH(p,n)+1e-9) over++;
+    h+=`<tr data-p="${p.id}"${p.id===selPerson?' class="sel"':''}><td><input data-f="name" value="${esc(p.name)}"></td><td><input data-f="role" value="${esc(p.role)}"></td><td><input data-f="hoursPerDay" type="number" min="0" max="24" step="0.5" value="${p.hoursPerDay}"></td><td class="${p.week?'':'mute'}">${weekText(p)}</td><td class="n">${asg.length}</td><td class="n">${fmtH(work)}</td><td class="n${over?' bad':''}">${over}</td><td><button data-del="${p.id}" title="Delete person">&#10005;</button></td></tr>`;
+  }
+  $('#peopleTbl tbody').innerHTML=h||'<tr><td colspan="8" class="hint">No people yet. Click "Add person".</td></tr>';
+  renderExc();
+}
+function renderWeek(){
+  const p=personById.get(selPerson);
+  $('#wkTitle').textContent=p?`Weekly pattern – ${p.name||'(no name)'}`:'Weekly pattern';
+  $('#wkPat').innerHTML=WD_ORDER.map(d=>{
+    const v=p?(p.week?p.week[d]:(doc.project.workDays.includes(d)?p.hoursPerDay:0)):'';
+    return `<label>${DOW[d]} <input type="number" data-wk="${d}" min="0" max="24" step="0.5" value="${v}" style="width:48px"${p&&p.week?'':' disabled'}></label>`;
+  }).join('');
+  $('#wkSet').disabled=!p||!!p.week; $('#wkClear').disabled=!p||!p.week;
+}
+function renderExc(){
+  renderWeek();
+  const p=personById.get(selPerson);
+  $('#excTitle').textContent=p?`Availability exceptions – ${p.name||'(no name)'}`:'Availability exceptions';
+  for(const id of ['#exFrom','#exTo','#exHours','#exNote','#exAdd']) $(id).disabled=!p;
+  if(!p){ $('#excTbl tbody').innerHTML='<tr><td colspan="5" class="hint">Select a person.</td></tr>'; return; }
+  const ex=p.exceptions.slice().sort((a,b)=>a.date<b.date?-1:1);
+  $('#excTbl tbody').innerHTML=ex.map(e=>`<tr><td>${e.date}</td><td>${DOW[dow(d2n(e.date))]}</td><td class="n">${fmtH(e.hours)}</td><td>${esc(e.note)}</td><td><button data-dex="${e.date}" title="Remove">&#10005;</button></td></tr>`).join('')||`<tr><td colspan="5" class="hint">No exceptions. ${esc(p.name)} works ${fmtH(p.hoursPerDay)} h on each working day.</td></tr>`;
+}
+function addException(){
+  const p=personById.get(selPerson); if(!p) return;
+  const f=$('#exFrom').value, t=$('#exTo').value||f;
+  if(!isDate(f)||!isDate(t)||t<f) return setMsg('Set a valid date range.',true);
+  const hours=Math.max(0,num($('#exHours').value,0)), note=$('#exNote').value.trim();
+  const a=d2n(f), b=d2n(t);
+  if(b-a>731) return setMsg('The date range is too long (maximum 2 years).',true);
+  change(()=>{
+    for(let n=a;n<=b;n++){
+      if(a!==b&&!isWork(n)) continue;
+      const ds=n2d(n); p.exceptions=p.exceptions.filter(e=>e.date!==ds); p.exceptions.push({date:ds,hours,note});
+    }
+  });
+}
+
+/* ---------- availability view ---------- */
+function availRange(step){
+  let a=mondayOf(cal.n0), b=a+27;
+  for(const r of sched.values()) b=Math.max(b,workDay(r.fd)+14);
+  if(step===7) b=mondayOf(b)+6;
+  return [a,b];
+}
+function renderAvail(){
+  const step=$('#availZoom').value==='week'?7:1, alloc=allocation(), [a,b]=availRange(step);
+  const cols=[]; for(let n=a;n<=b;n+=step) cols.push(n);
+  const gk=step===1?mondayOf:UNIT_KEY.month;
+  let h='<thead><tr><th class="pn" rowspan="2">Person</th>';
+  for(let i=0;i<cols.length;){
+    let j=i; while(j<cols.length&&gk(cols[j])===gk(cols[i])) j++;
+    const [y,m]=ymd(cols[i]);
+    h+=`<th colspan="${j-i}">${step===1?'w/c '+fmtD(cols[i]):MON[m]+' '+y}</th>`; i=j;
+  }
+  h+='</tr><tr>';
+  for(const n of cols){ const [,m,d]=ymd(n); h+=step===1?`<th class="${isWork(n)?'':'we'}">${DOW[dow(n)][0]} ${d}</th>`:`<th>${String(d).padStart(2,'0')} ${MON[m]}</th>`; }
+  h+='</tr></thead><tbody>';
+  for(const p of doc.people){
+    const pm=alloc.get(p.id);
+    let over=0; for(const [n,c] of pm) if(c.h>availH(p,n)+1e-9) over++;
+    h+=`<tr><td class="pn">${esc(p.name)} <span class="mute">${fmtH(p.hoursPerDay)}h/d</span>${over?`<span class="badge">${over} day${over>1?'s':''} over</span>`:''}</td>`;
+    for(const n of cols){
+      let av=0,al=0;
+      for(let k=0;k<step;k++){ av+=availH(p,n+k); al+=pm.get(n+k)?.h||0; }
+      av=rnd(av); al=rnd(al);
+      let cls, txt;
+      if(al>av+1e-9){cls='over';txt=`${fmtH(al)}/${fmtH(av)}`;}
+      else if(al>0&&Math.abs(al-av)<1e-9){cls='full';txt=`${fmtH(al)}/${fmtH(av)}`;}
+      else if(al>0){cls='part';txt=`${fmtH(al)}/${fmtH(av)}`;}
+      else if(av>0){cls='free';txt=`0/${fmtH(av)}`;}
+      else {cls='off';txt='';}
+      const cur=availSel&&availSel.p===p.id&&availSel.n===n?' cur':'';
+      h+=`<td class="c ${cls}${cur}" data-p="${p.id}" data-n="${n}" title="${esc(p.name)} · ${step===1?DOW[dow(n)]+' '+fmtD(n):'week of '+fmtD(n)} · ${fmtH(al)} h allocated of ${fmtH(av)} h available">${txt}</td>`;
+    }
+    h+='</tr>';
+  }
+  if(!doc.people.length) h+=`<tr><td class="pn hint" colspan="${cols.length+1}">No people yet. Add people in the People view.</td></tr>`;
+  $('#availTbl').className=step===7?'wk':'';
+  $('#availTbl').innerHTML=h+'</tbody>';
+  renderAvailDetail(alloc,step);
+}
+function renderAvailDetail(alloc,step){
+  const el=$('#availDetail');
+  const p=availSel&&personById.get(availSel.p);
+  if(!p){ el.innerHTML='<span class="mute">Click a cell to see the tasks for that person and period.</span>'; return; }
+  const pm=alloc.get(p.id), n=availSel.n, per=new Map(); let av=0,al=0;
+  for(let k=0;k<step;k++){
+    av+=availH(p,n+k); const c=pm.get(n+k); if(!c) continue; al+=c.h;
+    for(const it of c.items) per.set(it.id,(per.get(it.id)||0)+it.h);
+  }
+  const lbl=step===1?`${DOW[dow(n)]} ${fmtD(n)}`:`week of ${fmtD(n)}`;
+  const diff=rnd(al-av);
+  let h=`<b>${esc(p.name)}</b> · ${lbl} · available ${fmtH(av)} h · allocated ${fmtH(al)} h`+(diff>0?` · <span class="bad">over by ${fmtH(diff)} h</span>`:'');
+  if(per.size){
+    h+='<table class="tbl"><thead><tr><th>#</th><th>Task</th><th>Hours</th></tr></thead><tbody>';
+    for(const [id,hh] of per){ const t=byId.get(id); h+=`<tr><td class="n">${info.get(id).num}</td><td>${esc(t.name)}</td><td class="n">${fmtH(hh)}</td></tr>`; }
+    h+='</tbody></table>';
+  }else h+='<div class="mute">No tasks in this period.</div>';
+  el.innerHTML=h;
+}
+
+/* ---------- views ---------- */
+function setView(v){
+  if(editing) commitEdit(false);
+  view=v;
+  $$('.tab').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  $('#ganttView').classList.toggle('on',v==='gantt');
+  $('#peopleView').classList.toggle('on',v==='people');
+  $('#availView').classList.toggle('on',v==='avail');
+  if(v==='people'){ if(!personById.has(selPerson)) selPerson=doc.people[0]?.id||null; renderPeople(); }
+  if(v==='avail') renderAvail();
+  if(v==='gantt') $('#gridPane').focus();
+}
+function scrollToX(x){ const cp=$('#chartPane'); cp.scrollLeft=Math.max(0,x-120); }
+
+/* ---------- files ---------- */
+const FT=[{description:'TechProject plan',accept:{'application/json':['.json']}}];
+const AS_KEY='techproject.autosave.v1';
+let asTimer=null;
+function scheduleAutosave(){ clearTimeout(asTimer); asTimer=setTimeout(autosaveNow,400); }
+function autosaveNow(){ try{ localStorage.setItem(AS_KEY,JSON.stringify({fileName,dirty,at:new Date().toISOString(),doc})); }catch(e){} }
+function serialize(){ return JSON.stringify(doc,null,2); }
+function loadText(txt,name,h){
+  const d=migrate(JSON.parse(txt));
+  doc=d; fileName=name; setHandle(h); dirty=false; undoStack=[]; redoStack=[];
+  sel={row:0,col:'name',anchor:0}; selPerson=null; availSel=null;
+  normalize(); autosaveNow(); renderAll(); if(view!=='gantt') setView(view);
+  if(normNote){ dirty=true; updateTitle(); }
+  setMsg('Opened '+name+(normNote?'. '+normNote+' Save the file to keep this fix.':''),!!normNote); normNote=null;
+}
+async function openFile(){
+  if(dirty&&!confirm('Discard the unsaved changes?')) return;
+  if(window.showOpenFilePicker){
+    try{ const [h]=await showOpenFilePicker({types:FT}); const f=await h.getFile(); loadText(await f.text(),f.name,h); }
+    catch(e){ if(e.name!=='AbortError') alert('Cannot open the file: '+e.message); }
+  }else $('#fileInput').click();
+}
+async function writeHandle(h){ const w=await h.createWritable(); await w.write(serialize()); await w.close(); }
+function markSaved(){ dirty=false; autosaveNow(); updateTitle(); setMsg('Saved '+fileName); }
+/* Edge and Chrome can write to a chosen file (File System Access API). Firefox cannot: there, a save is a download. */
+const canWrite=!!window.showSaveFilePicker;
+const DL_NOTE='This browser cannot write to a file that you choose, so the file goes to the downloads folder. To save to the same file each time, open TechProject in Edge or Chrome.';
+/* The file handle is kept in IndexedDB, so that Save still writes to the same file after the browser restarts */
+function idb(){ return new Promise((res,rej)=>{ const r=indexedDB.open('techproject',1); r.onupgradeneeded=()=>r.result.createObjectStore('kv'); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }); }
+async function idbSet(k,v){ try{ const db=await idb(); await new Promise((res,rej)=>{ const tx=db.transaction('kv','readwrite'); tx.objectStore('kv').put(v,k); tx.oncomplete=res; tx.onerror=()=>rej(tx.error); }); }catch(e){} }
+async function idbGet(k){ try{ const db=await idb(); return await new Promise((res,rej)=>{ const q=db.transaction('kv').objectStore('kv').get(k); q.onsuccess=()=>res(q.result); q.onerror=()=>rej(q.error); }); }catch(e){ return null; } }
+function setHandle(h){ fileHandle=h; if(canWrite) idbSet('handle',h); }
+async function save(){
+  if(fileHandle&&fileHandle.createWritable){
+    try{
+      if(fileHandle.queryPermission&&(await fileHandle.queryPermission({mode:'readwrite'}))!=='granted'&&(await fileHandle.requestPermission({mode:'readwrite'}))!=='granted') return setMsg('No permission to write to '+fileName+'. Use Save as.',true);
+      await writeHandle(fileHandle); markSaved();
+    }catch(e){ if(e.name!=='AbortError') alert('Cannot save the file: '+e.message); }
+    return;
+  }
+  if(canWrite) return saveAs();
+  download(fileName,serialize(),'application/json'); markSaved();
+  setMsg(`Downloaded ${fileName}. ${DL_NOTE}`);
+}
+async function saveAs(){
+  if(canWrite){
+    try{ const h=await showSaveFilePicker({suggestedName:fileName,types:FT}); await writeHandle(h); setHandle(h); fileName=h.name; markSaved(); }
+    catch(e){ if(e.name!=='AbortError') alert('Cannot save the file: '+e.message); }
+    return;
+  }
+  let nm=prompt('File name for the plan (it goes to the downloads folder):',fileName);
+  if(nm==null) return;
+  nm=nm.trim().replace(/[\\/:*?"<>|]/g,'_')||'plan.json';
+  if(!/\.json$/i.test(nm)) nm+='.json';
+  fileName=nm; download(fileName,serialize(),'application/json'); markSaved();
+  setMsg(`Downloaded ${fileName}. ${DL_NOTE}`);
+}
+function newPlan(){
+  if(dirty&&!confirm('Discard the unsaved changes?')) return;
+  doc=newDoc(); setHandle(null); fileName='Untitled.json'; dirty=false; undoStack=[]; redoStack=[];
+  sel={row:0,col:'name',anchor:0}; selPerson=null; availSel=null;
+  autosaveNow(); renderAll(); setMsg('New plan');
+}
+function download(name,text,type){
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([text],{type})); a.download=name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+}
+const baseName=()=>fileName.replace(/\.json$/i,'')||'plan';
+function csv(rs){ return '﻿'+rs.map(r=>r.map(v=>{v=String(v??'');return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(',')).join('\r\n'); }
+function exportTasks(){
+  const out=[['ID','WBS','Level','Name','Summary','Milestone','Duration (days)','Duration (h)','Start','Start set by','Finish','Predecessors','Resources','% Complete','Work (h)','Extend for time off','Time-off delay (days)','Warnings','Total slack (days)','Critical','Baseline start','Baseline finish','Finish variance (days)','Notes']];
+  for(const t of doc.tasks){
+    const f=info.get(t.id), r=sched.get(t.id);
+    out.push([f.num,f.wbs,f.level+1,t.name,f.summary?'Yes':'No',t.milestone&&!f.summary?'Yes':'No',fmtH(f.summary?(r.f-r.s)/DAYH:leafDays(t)),fmtH(f.summary?r.f-r.s:leafDays(t)*DAYH),n2d(workDay(r.sd)),{pin:'Pinned date',pred:'Predecessor',proj:'Project start'}[startKind(t)]||'',n2d(workDay(r.fd)),predText(t),resText(t.id),f.summary?f.pct:(t.percentComplete||0),fmtH(taskWork(t.id)),cellText(t,'ext'),r.extDays?fmtH(r.extDays):'',(taskWarn.get(t.id)||[]).join('; '),fmtH((slack.get(t.id)||0)/DAYH),isCrit(t.id)?'Yes':'No',t.baseline?t.baseline.start:'',t.baseline?t.baseline.finish:'',t.baseline?finishVar(t):'',t.notes||'']);
+  }
+  download(baseName()+'-tasks.csv',csv(out),'text/csv'); setMsg('Exported tasks CSV');
+}
+function exportAlloc(){
+  const alloc=allocation(), [a,b]=availRange(1);
+  const out=[['Person','Role','Date','Day','Available (h)','Allocated (h)','Over (h)','Tasks']];
+  for(const p of doc.people){
+    const pm=alloc.get(p.id);
+    for(let n=a;n<=b;n++){
+      const av=availH(p,n), c=pm.get(n), al=c?c.h:0;
+      if(!av&&!al) continue;
+      out.push([p.name,p.role,n2d(n),DOW[dow(n)],fmtH(av),fmtH(al),fmtH(Math.max(0,al-av)),c?c.items.map(i=>info.get(i.id).num+' '+byId.get(i.id).name+' ('+fmtH(i.h)+'h)').join('; '):'']);
+    }
+  }
+  download(baseName()+'-allocation.csv',csv(out),'text/csv'); setMsg('Exported allocation CSV');
+}
+
+/* ---------- image export ---------- */
+let imgRange=null;
+const IMG_RIGHT=new Set(['num','wbs','dur','pct','slack','bvar']);
+const IMG_FONT='12px "Segoe UI", system-ui, sans-serif';
+/* s cut to the width w in px, with an ellipsis */
+function fitText(s,w,font){
+  nameCanvas.font=font; s=String(s??'');
+  if(nameCanvas.measureText(s).width<=w) return s;
+  while(s&&nameCanvas.measureText(s+'…').width>w) s=s.slice(0,-1);
+  return s?s+'…':'';
+}
+/* the grid columns cs of the rows rs as SVG text, from y0 down */
+function gridSvg(rs,cs,y0){
+  const bh=rs.length*RH;
+  let s='', x=0;
+  for(const c of cs){
+    const right=IMG_RIGHT.has(c.k), tx=right?x+c.w-4:x+4, an=right?' text-anchor="end"':'';
+    s+=`<rect class="hc" x="${x}" y="${y0}" width="${c.w}" height="36"/><text class="it b"${an} x="${tx}" y="${y0+31}">${esc(fitText(c.t,c.w-8,'600 '+IMG_FONT))}</text>`;
+    rs.forEach((t,ri)=>{
+      const f=info.get(t.id);
+      let cls='it'+(f.summary?' b':''), px=tx, w=c.w-8, pre='';
+      if(c.k==='name'){
+        px=x+16+f.level*14; w=x+c.w-4-px;
+        if(t.milestone&&!f.summary){ pre='<tspan class="ims">&#9670; </tspan>'; w-=12; }
+      }else if(c.k==='num'||c.k==='wbs') cls+=' m';
+      else if(c.k==='slack'&&isCrit(t.id)) cls+=' r';
+      else if(c.k==='bvar'){ const v=finishVar(t); cls+=v>0?' r':v<0?' g':''; }
+      const txt=fitText(c.k==='name'?t.name:cellText(t,c.k),w,(f.summary?'600 ':'')+IMG_FONT);
+      if(txt||pre) s+=`<text class="${cls}"${an} x="${px}" y="${y0+36+ri*RH+15}">${pre}${esc(txt)}</text>`;
+    });
+    s+=`<line class="igl" x1="${x+c.w-.5}" x2="${x+c.w-.5}" y1="${y0+36}" y2="${y0+36+bh}"/>`;
+    x+=c.w;
+  }
+  for(let i=1;i<=rs.length;i++) s+=`<line class="igl" x1="0" x2="${x}" y1="${y0+36+i*RH-.5}" y2="${y0+36+i*RH-.5}"/>`;
+  return s;
+}
+/* a standalone SVG of the Gantt chart. o: {a,b} = first and last day, cols, only = only the tasks in a..b, title */
+function ganttImage(o){
+  const rs=o.only?rows.filter(t=>{ const r=sched.get(t.id); return workDay(r.sd)<=o.b&&workDay(r.fd)>=o.a; }):rows;
+  const gw=o.cols.reduce((s,c)=>s+c.w,0), cw=(o.b-o.a+1)*V.dw, th=o.title?26:0, bh=rs.length*RH;
+  const W=Math.ceil(gw+cw), H=th+36+bh, vx=xN(o.a);
+  /* the page styles go into the image, so the bars and the text look the same as on the screen */
+  let s=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="'Segoe UI', system-ui, sans-serif" font-size="12"><style><![CDATA[${$('style').textContent}]]></style><rect width="${W}" height="${H}" fill="#fff"/>`;
+  /* the title row: the logo (embedded in the page as a data URL), then the project name and the dates */
+  if(o.title) s+=`<image href="${$('#logo').src}" x="4" y="3" width="22" height="20"/><text class="it b" x="32" y="18" font-size="13">${esc(doc.project.name)} · ${fmtD(o.a)} to ${fmtD(o.b)}</text>`;
+  s+=gridSvg(rs,o.cols,th);
+  s+=`<svg x="${gw}" y="${th}" width="${cw}" height="36" viewBox="${vx} 0 ${cw} 36">${headSvg(o.a,o.b)}</svg>`;
+  s+=`<svg x="${gw}" y="${th+36}" width="${cw}" height="${bh}" viewBox="${vx} 0 ${cw} ${bh}">${bodySvg(rs,o.a,o.b,true)}</svg>`;
+  if(gw) s+=`<line class="igs" x1="${gw}" x2="${gw}" y1="${th}" y2="${H}"/>`;
+  return {svg:s+'</svg>',W,H,n:rs.length};
+}
+/* the PNG of an image from ganttImage, at 2x for sharp text when the browser allows that size */
+function svgToPng(im){
+  return new Promise((res,rej)=>{
+    let k=2; while(k>1&&(im.W*k>16000||im.H*k>16000||im.W*im.H*k*k>1e8)) k-=0.5;
+    if(im.W*k>16000||im.H*k>16000||im.W*im.H*k*k>1e8) return rej(new Error('The image is too large for a PNG. Use a shorter date range, the Weeks or Months scale, or Save SVG.'));
+    const img=new Image(), url=URL.createObjectURL(new Blob([im.svg],{type:'image/svg+xml'}));
+    img.onload=()=>{
+      const c=document.createElement('canvas'); c.width=Math.round(im.W*k); c.height=Math.round(im.H*k);
+      const g=c.getContext('2d'); g.scale(k,k); g.drawImage(img,0,0,im.W,im.H); URL.revokeObjectURL(url);
+      c.toBlob(b=>b?res(b):rej(new Error('The browser could not make the PNG. Use Save SVG.')),'image/png');
+    };
+    img.onerror=()=>{ URL.revokeObjectURL(url); rej(new Error('The browser could not draw the image. Use Save SVG.')); };
+    img.src=url;
+  });
+}
+/* the days that show now in the timeline pane */
+function visRange(){
+  const cp=$('#chartPane'), a=V.a+Math.floor(cp.scrollLeft/V.dw);
+  return [a,Math.max(a,V.a+Math.ceil((cp.scrollLeft+cp.clientWidth)/V.dw)-1)];
+}
+/* from the first task start to the last task finish */
+function projRange(){
+  let a=Infinity, b=-Infinity;
+  for(const r of sched.values()){ a=Math.min(a,workDay(r.sd)); b=Math.max(b,workDay(r.fd)); }
+  return isFinite(a)?[a,b]:[cal.n0,cal.n0+27];
+}
+const setImgRange=([a,b])=>{ $('#idFrom').value=n2d(a); $('#idTo').value=n2d(b); };
+function openImgDlg(){
+  setView('gantt');
+  setImgRange(imgRange||visRange());
+  let keep=null;
+  try{ keep=JSON.parse(localStorage.getItem('techproject.imgCols')||'null'); }catch(e){}
+  if(!Array.isArray(keep)) keep=['num','name','dur','start','finish','res'];
+  $('#idCols').innerHTML=cols().filter(c=>c.k!=='ext').map(c=>`<label><input type="checkbox" data-k="${c.k}"${keep.includes(c.k)?' checked':''}> ${esc(c.t)}</label>`).join('');
+  $('#idErr').textContent='';
+  $('#imgDlg').showModal();
+}
+/* the image for the dialog settings, or null after an error message */
+function imgFromDlg(){
+  const err=m=>{ $('#idErr').textContent=m; return null; };
+  const fa=$('#idFrom').value, fb=$('#idTo').value;
+  if(!isDate(fa)||!isDate(fb)) return err('Set a valid From date and To date.');
+  const a=d2n(fa), b=d2n(fb);
+  if(b<a) return err('The To date must be on or after the From date.');
+  if(b-a>3660) return err('The date range is too long. The maximum is 10 years.');
+  const ks=[...$$('#idCols input')].filter(i=>i.checked).map(i=>i.dataset.k);
+  try{ localStorage.setItem('techproject.imgCols',JSON.stringify(ks)); }catch(e){}
+  imgRange=[a,b];
+  const im=ganttImage({a,b,cols:cols().filter(c=>ks.includes(c.k)),only:$('#idOnly').checked,title:$('#idTitle').checked});
+  if(!im.n) return err('There are no tasks in these dates.');
+  return im;
+}
+async function exportImage(how){
+  const im=imgFromDlg(); if(!im) return;
+  const name=`${baseName()}-gantt-${fmtD(imgRange[0])}-to-${fmtD(imgRange[1])}`;
+  if(how==='svg'){ download(name+'.svg',im.svg,'image/svg+xml'); $('#imgDlg').close(); setMsg(`Downloaded ${name}.svg`); return; }
+  const png=svgToPng(im);
+  if(how==='copy'){
+    try{
+      /* the PNG goes to the clipboard as a promise, so the copy stays inside the click */
+      await navigator.clipboard.write([new ClipboardItem({'image/png':png})]);
+      $('#imgDlg').close(); setMsg('Copied the image. Paste it into a document or an e-mail.');
+    }catch(e){
+      let m='The browser did not allow the copy. Use Save PNG.';
+      try{ await png; }catch(e2){ m=e2.message; }
+      $('#idErr').textContent=m;
+    }
+    return;
+  }
+  try{ download(name+'.png',await png,'image/png'); $('#imgDlg').close(); setMsg(`Downloaded ${name}.png`); }
+  catch(e){ $('#idErr').textContent=e.message; }
+}
+
+/* ---------- events ---------- */
+function bind(){
+  const on=(id,fn)=>$(id).addEventListener('click',fn);
+  on('#bNew',newPlan); on('#bOpen',openFile); on('#bSave',save); on('#bSaveAs',saveAs);
+  on('#bUndo',undo); on('#bRedo',redo);
+  on('#bIns',insertTask); on('#bDel',()=>deleteTask()); on('#bInd',indent); on('#bOut',outdent);
+  on('#bUp',()=>moveTask(-1)); on('#bDown',()=>moveTask(1)); on('#bLink',linkTask); on('#bUnlink',unlinkTask);
+  on('#bInfo',()=>openTaskDlg(selTask()));
+  on('#bProj',openProjDlg); on('#bCsvT',exportTasks); on('#bCsvA',exportAlloc);
+  on('#bImg',openImgDlg); on('#idCancel',()=>$('#imgDlg').close());
+  on('#idVis',()=>setImgRange(visRange())); on('#idAll',()=>setImgRange(projRange()));
+  on('#idPng',()=>exportImage('png')); on('#idCopy',()=>exportImage('copy')); on('#idSvg',()=>exportImage('svg'));
+  on('#bPrint',()=>{ setView('gantt'); setTimeout(()=>window.print(),50); });
+  on('#bToday',()=>{ setView('gantt'); scrollToX(xN(todayN())); });
+  on('#bGoto',()=>{ const t=selTask(); if(t){ setView('gantt'); scrollToX(barStart(t)); } });
+  $$('.tab').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.v)));
+  $('#critOn').checked=critOn; $('#baseOn').checked=baseOn;
+  $('#critOn').addEventListener('change',e=>{ toggleSetting('crit',e.target.checked); gp.focus(); });
+  $('#baseOn').addEventListener('change',e=>{ toggleSetting('base',e.target.checked); gp.focus(); });
+  on('#bBase',openBaseDlg);
+  on('#bdAll',()=>{ $('#baseDlg').close(); setBaseline(doc.tasks); });
+  on('#bdSel',()=>{ const l=new Set(); for(const t of selTasks()) for(const id of descendants(t.id)) l.add(byId.get(id)); $('#baseDlg').close(); setBaseline([...l]); });
+  on('#bdClear',()=>{ $('#baseDlg').close(); if(!confirm('Clear the baseline of all tasks?')) return; change(()=>{ for(const t of doc.tasks) delete t.baseline; delete doc.project.baselineDate; }); setMsg('Baseline cleared.'); });
+  on('#bdClose',()=>$('#baseDlg').close());
+  $('#barNames').checked=barNames;
+  $('#barNames').addEventListener('change',e=>{
+    barNames=e.target.checked;
+    try{ localStorage.setItem('techproject.barNames',barNames?'1':'0'); }catch(err){}
+    renderChart(); $('#gridPane').focus();
+  });
+  $('#durHours').checked=durH;
+  $('#durHours').addEventListener('change',e=>{
+    durH=e.target.checked;
+    try{ localStorage.setItem('techproject.durHours',durH?'1':'0'); }catch(err){}
+    renderAll(); $('#gridPane').focus();
+  });
+  $('#zoom').addEventListener('change',e=>{ const t=selTask(); zoom=e.target.value; renderChart(); if(t) scrollToX(barStart(t)); });
+  $('#fileInput').addEventListener('change',async e=>{
+    const f=e.target.files[0]; if(!f) return;
+    try{ loadText(await f.text(),f.name,null); }catch(err){ alert('Cannot open the file: '+err.message); }
+    e.target.value='';
+  });
+
+  /* grid */
+  const gp=$('#gridPane'), cp=$('#chartPane'), gb=$('#gridBody');
+  gb.addEventListener('mousedown',e=>{
+    if(e.button!==0||(editing&&editing.inp===e.target)) return;
+    const row=e.target.closest('.gr'); if(!row) return;
+    const tg=e.target.closest('[data-tg]');
+    if(tg){ const t=byId.get(tg.dataset.tg); t.collapsed=!t.collapsed; dirty=true; scheduleAutosave(); renderAll(t.id); e.preventDefault(); gp.focus(); return; }
+    const c=e.target.closest('.gc');
+    if(editing) commitEdit(false);
+    const ri=+row.dataset.r, [sa,sb]=selBounds();
+    if(e.target.closest('[data-x]')){
+      if(!(ri>=sa&&ri<=sb&&sb>sa)) setSel(ri,'ext',e.shiftKey); else sel.col='ext';
+      toggleExt(); e.preventDefault(); gp.focus(); return;
+    }
+    setSel(ri,c?c.dataset.c:sel.col,e.shiftKey);
+  });
+  gb.addEventListener('dblclick',e=>{
+    const c=e.target.closest('.gc'); if(!c||editing) return;
+    if(c.dataset.c==='num'||c.dataset.c==='wbs') openTaskDlg(selTask()); else startEdit();
+  });
+  gp.addEventListener('keydown',e=>{
+    if(editing||e.ctrlKey||e.metaKey) return;
+    const k=e.key;
+    if(e.altKey&&k==='ArrowUp') moveTask(-1);
+    else if(e.altKey&&k==='ArrowDown') moveTask(1);
+    else if(k==='ArrowDown') setSel(sel.row+1,undefined,e.shiftKey);
+    else if(k==='ArrowUp') setSel(sel.row-1,undefined,e.shiftKey);
+    else if(k==='PageDown') setSel(sel.row+20,undefined,e.shiftKey);
+    else if(k==='PageUp') setSel(sel.row-20,undefined,e.shiftKey);
+    else if(k==='ArrowLeft') moveCol(-1);
+    else if(k==='ArrowRight') moveCol(1);
+    else if(k==='Home') setSel(sel.row,'num');
+    else if(k==='End') setSel(sel.row,'pct');
+    else if(k==='Enter'||k==='F2'||(k===' '&&sel.col==='ext')) startEdit();
+    else if(k==='Insert') insertTask();
+    else if(k==='Delete') deleteTask();
+    else if(k==='Tab') e.shiftKey?outdent():indent();
+    else if(k.length===1&&!e.altKey) startEdit(k);
+    else return;
+    e.preventDefault();
+  });
+  let syncing=false;
+  cp.addEventListener('scroll',()=>{ if(syncing) return; syncing=true; gp.scrollTop=cp.scrollTop; syncing=false; });
+  gp.addEventListener('scroll',()=>{ if(syncing) return; syncing=true; cp.scrollTop=gp.scrollTop; syncing=false; });
+  gp.addEventListener('wheel',e=>{ if(e.shiftKey||Math.abs(e.deltaX)>Math.abs(e.deltaY)) return; cp.scrollTop+=e.deltaY; e.preventDefault(); },{passive:false});
+
+  /* splitter */
+  $('#splitter').addEventListener('mousedown',e=>{
+    const x0=e.clientX, w0=gp.offsetWidth; e.preventDefault();
+    const mv=ev=>{ gp.style.width=Math.max(120,Math.min(window.innerWidth-160,w0+ev.clientX-x0))+'px'; };
+    const up=()=>{ window.removeEventListener('mousemove',mv); window.removeEventListener('mouseup',up); };
+    window.addEventListener('mousemove',mv); window.addEventListener('mouseup',up);
+  });
+
+  /* pan: drag the empty timeline (or the timeline header, or the grid header) to scroll; the middle mouse button pans anywhere */
+  let pan=null;
+  function startPan(e,pane,vertical){
+    pan={pane,vertical,x0:e.clientX,y0:e.clientY,sl:pane.scrollLeft,st:cp.scrollTop,moved:false};
+    e.preventDefault();
+  }
+  window.addEventListener('mousemove',e=>{
+    if(!pan) return;
+    const dx=e.clientX-pan.x0, dy=e.clientY-pan.y0;
+    if(!pan.moved&&Math.abs(dx)<4&&Math.abs(dy)<4) return;
+    if(!pan.moved){ pan.moved=true; document.body.classList.add('panning'); }
+    pan.pane.scrollLeft=pan.sl-dx;
+    if(pan.vertical) cp.scrollTop=pan.st-dy;
+  });
+  window.addEventListener('mouseup',()=>{ if(pan){ pan=null; document.body.classList.remove('panning'); } });
+  $('#chartHead').addEventListener('mousedown',e=>{ if(e.button===0) startPan(e,cp,false); });
+  $('#gridHead').addEventListener('mousedown',e=>{
+    if(e.button!==0) return;
+    const h=e.target.closest('.cr');
+    if(!h){ startPan(e,gp,false); return; }
+    /* column resize: drag the right edge of the header cell */
+    const c=ALL_COLS.find(c=>c.k===h.dataset.cr), x0=e.clientX, w0=c.w; e.preventDefault();
+    document.body.classList.add('colrz');
+    const mv=ev=>{ c.w=Math.max(40,Math.min(1000,Math.round(w0+ev.clientX-x0))); setGcols(); };
+    const up=()=>{ window.removeEventListener('mousemove',mv); window.removeEventListener('mouseup',up); document.body.classList.remove('colrz'); saveColW(); };
+    window.addEventListener('mousemove',mv); window.addEventListener('mouseup',up);
+  });
+  $('#gridHead').addEventListener('dblclick',e=>{
+    const h=e.target.closest('.cr'); if(!h) return;
+    ALL_COLS.find(c=>c.k===h.dataset.cr).w=COL_DEF_W[h.dataset.cr]; setGcols(); saveColW();
+  });
+  $('#ganttView').addEventListener('mousedown',e=>{
+    if(e.button!==1) return;
+    startPan(e,e.target.closest('#gridPane')?gp:cp,true);
+  });
+
+  /* chart */
+  const cb=$('#chartBody');
+  cb.addEventListener('mousedown',e=>{
+    const svg=$('#chartSvg'); if(!svg) return;
+    if(editing) commitEdit(false);
+    const rc=svg.getBoundingClientRect(), g=e.target.closest('.task');
+    const ri=g?rows.findIndex(t=>t.id===g.dataset.id):Math.floor((e.clientY-rc.top)/RH);
+    setSel(Math.min(ri,rows.length),undefined,e.shiftKey); gp.focus({preventScroll:true});
+    if(!g&&e.button===0){ startPan(e,cp,true); return; }
+    if(!g||e.button!==0) return;
+    const t=byId.get(g.dataset.id);
+    drag={t,r:sched.get(t.id),mode:e.target.classList.contains('hdl')?'end':'move',x0:e.clientX,y0:e.clientY,left:rc.left,top:rc.top,ri,bb:g.firstElementChild.getBBox(),moved:false,link:false,target:null};
+    e.preventDefault();
+  });
+  cb.addEventListener('dblclick',e=>{ const g=e.target.closest('.task'); if(g) openTaskDlg(byId.get(g.dataset.id)); });
+  /* the bar under the mouse pointer, other than the dragged bar */
+  const barAt=(x,y,id)=>{ const g=document.elementFromPoint(x,y)?.closest('#chartSvg .task'); return g&&g.dataset.id!==id?byId.get(g.dataset.id):null; };
+  window.addEventListener('mousemove',e=>{
+    if(!drag) return;
+    const dx=e.clientX-drag.x0, dy=e.clientY-drag.y0;
+    if(Math.abs(dx)>3||Math.abs(dy)>3) drag.moved=true; if(!drag.moved) return;
+    const gh=$('#ghost'), ll=$('#linkLine');
+    /* drag up or down out of the row: link mode. Drop on another bar to make this task its predecessor. */
+    drag.link=drag.mode==='move'&&Math.abs(dy)>RH*0.6;
+    if(drag.link){
+      gh.setAttribute('width',0);
+      const tg=barAt(e.clientX,e.clientY,drag.t.id);
+      if(drag.target!==tg){ $$('#chartSvg .task.lt').forEach(x=>x.classList.remove('lt')); if(tg) $(`#chartSvg .task[data-id="${tg.id}"]`)?.classList.add('lt'); drag.target=tg; }
+      ll.setAttribute('x1',barEnd(drag.t)); ll.setAttribute('y1',drag.ri*RH+11);
+      ll.setAttribute('x2',e.clientX-drag.left); ll.setAttribute('y2',e.clientY-drag.top);
+      setMsg(tg?`Link: task ${info.get(drag.t.id).num} "${drag.t.name}" → task ${info.get(tg.id).num} "${tg.name}". Release to make task ${info.get(drag.t.id).num} a predecessor.`:'Drop on another task bar to link the two tasks.');
+      return;
+    }
+    ll.setAttribute('x2',ll.getAttribute('x1')); ll.setAttribute('y2',ll.getAttribute('y1'));
+    if(drag.target){ $$('#chartSvg .task.lt').forEach(x=>x.classList.remove('lt')); drag.target=null; }
+    const b=drag.bb; let x=b.x, w=b.width;
+    if(drag.mode==='move') x+=dx; else w=Math.max(2,w+dx);
+    gh.setAttribute('x',x); gh.setAttribute('y',b.y-2); gh.setAttribute('width',w); gh.setAttribute('height',b.height+4);
+    if(drag.mode==='move') setMsg('Start: '+fmtD(workDay(drag.r.sd)+Math.round(dx/V.dw))+'. Drag up or down onto another bar to link.');
+    else setMsg('Duration: '+fmtDur(endDur(e.clientX,drag)));
+  });
+  window.addEventListener('mouseup',e=>{
+    if(!drag) return;
+    const d=drag; drag=null;
+    if(!d.moved) return;
+    const dx=e.clientX-d.x0;
+    if(d.link){
+      if(!d.target){ renderChart(); setMsg('No link: drop on another task bar.'); return; }
+      return linkTasks(d.t,d.target);
+    }
+    if(d.mode==='move'){
+      const days=Math.round(dx/V.dw);
+      if(!days){ renderChart(); return; }
+      const n=workDay(d.r.sd)+days;
+      change(()=>{ setTaskStart(d.t,n2d(n)); });
+      const r=sched.get(d.t.id); if(r&&workDay(r.sd)>n+3) setMsg('A predecessor limits the start of this task.');
+    }else{
+      const dur=endDur(e.clientX,d);
+      change(()=>{ d.t.durationDays=dur; d.t.milestone=false; });
+    }
+  });
+  /* duration (days, quarter-day steps) when the bar end is dropped at clientX */
+  function endDur(clientX,d){
+    const x=clientX-d.left, fl=x/V.dw, n=V.a+Math.floor(fl), fr=fl-Math.floor(fl);
+    let h=(n>=cal.n0&&isWork(n))?workIndex(n)*DAYH+fr*DAYH:workIndex(n)*DAYH;
+    h=Math.round(h/2)*2;
+    return Math.max(0.25,Math.round(progressH(d.t,d.r.s,h)/DAYH*4)/4);
+  }
+
+  /* dialogs */
+  on('#tdOk',okTaskDlg); on('#tdCancel',()=>$('#taskDlg').close());
+  $('#taskDlg').addEventListener('keydown',e=>{ if(e.key==='Enter'&&e.target.tagName!=='TEXTAREA'){ e.preventDefault(); okTaskDlg(); } });
+  $('#tdRes').addEventListener('input',e=>{ const ph=e.target.dataset.ph; if(ph){ const c=$(`#tdRes input[data-p="${ph}"]`); if(c) c.checked=true; } });
+  on('#pdOk',okProjDlg); on('#pdCancel',()=>$('#projDlg').close());
+  $('#projDlg').addEventListener('keydown',e=>{ if(e.key==='Enter'&&e.target.tagName!=='TEXTAREA'){ e.preventDefault(); okProjDlg(); } });
+  $('#taskDlg').addEventListener('close',()=>$('#gridPane').focus());
+
+  /* people */
+  on('#bAddPerson',()=>{ const p={id:uid('p'),name:'New person',role:'',hoursPerDay:DAYH,exceptions:[]}; change(()=>{doc.people.push(p);}); selPerson=p.id; renderPeople(); $(`#peopleTbl tr[data-p="${p.id}"] input`)?.select(); });
+  const pt=$('#peopleTbl tbody');
+  pt.addEventListener('mousedown',e=>{ const tr=e.target.closest('tr[data-p]'); if(!tr||tr.dataset.p===selPerson) return; selPerson=tr.dataset.p; $$('#peopleTbl tr.sel').forEach(x=>x.classList.remove('sel')); tr.classList.add('sel'); renderExc(); });
+  pt.addEventListener('change',e=>{
+    const f=e.target.dataset.f, tr=e.target.closest('tr[data-p]'); if(!f||!tr) return;
+    const p=personById.get(tr.dataset.p), v=e.target.value;
+    change(()=>{
+      if(f==='hoursPerDay'){
+        const nv=Math.max(0,Math.min(24,num(v,8))), old=p.hoursPerDay;
+        for(const a of doc.assignments) if(a.personId===p.id&&a.hoursPerDay===old) a.hoursPerDay=nv;
+        p.hoursPerDay=nv;
+      }else p[f]=v.trim();
+    },{noPeople:true});
+    renderExc();
+  });
+  pt.addEventListener('click',e=>{
+    const id=e.target.closest('[data-del]')?.dataset.del; if(!id) return;
+    const p=personById.get(id), n=doc.assignments.filter(a=>a.personId===id).length;
+    if(!confirm(`Delete ${p.name||'this person'}${n?` and remove ${n} assignment(s)`:''}?`)) return;
+    change(()=>{ doc.people=doc.people.filter(x=>x.id!==id); });
+    if(selPerson===id) selPerson=doc.people[0]?.id||null;
+    renderPeople();
+  });
+  on('#exAdd',addException);
+  on('#wkSet',()=>{ const p=personById.get(selPerson); if(!p) return;
+    change(()=>{ p.week=[0,1,2,3,4,5,6].map(d=>doc.project.workDays.includes(d)?p.hoursPerDay:0); }); renderPeople(); });
+  on('#wkClear',()=>{ const p=personById.get(selPerson); if(!p||!p.week) return;
+    change(()=>{ delete p.week; }); renderPeople(); });
+  $('#wkPat').addEventListener('change',e=>{
+    const p=personById.get(selPerson), d=e.target.dataset.wk; if(!p||!p.week||d==null) return;
+    const v=Math.min(24,Math.max(0,num(e.target.value,0)));
+    change(()=>{ p.week[+d]=v; },{noPeople:true});
+    const td=$(`#peopleTbl tr[data-p="${p.id}"] td:nth-child(4)`); if(td) td.textContent=weekText(p);
+  });
+  $('#exFrom').addEventListener('change',()=>{ if(!$('#exTo').value||$('#exTo').value<$('#exFrom').value) $('#exTo').value=$('#exFrom').value; });
+  $('#excTbl tbody').addEventListener('click',e=>{
+    const ds=e.target.closest('[data-dex]')?.dataset.dex; const p=personById.get(selPerson); if(!ds||!p) return;
+    change(()=>{ p.exceptions=p.exceptions.filter(x=>x.date!==ds); });
+  });
+
+  /* availability */
+  $('#availZoom').addEventListener('change',()=>{ availSel=null; renderAvail(); });
+  $('#availTbl').addEventListener('click',e=>{
+    const td=e.target.closest('td.c'); if(!td) return;
+    availSel={p:td.dataset.p,n:+td.dataset.n};
+    $$('#availTbl td.cur').forEach(x=>x.classList.remove('cur')); td.classList.add('cur');
+    renderAvailDetail(allocation(),$('#availZoom').value==='week'?7:1);
+  });
+
+  /* global */
+  const inField=e=>/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
+  window.addEventListener('keydown',e=>{
+    if(!(e.ctrlKey||e.metaKey)) return;
+    const k=e.key.toLowerCase();
+    if(k==='s'){ e.preventDefault(); e.shiftKey?saveAs():save(); }
+    else if(k==='o'){ e.preventDefault(); openFile(); }
+    else if(k==='z'&&!inField(e)){ e.preventDefault(); e.shiftKey?redo():undo(); }
+    else if(k==='y'&&!inField(e)){ e.preventDefault(); redo(); }
+    else if(['c','x','v'].includes(k)&&!e.shiftKey&&!e.altKey&&gridActive()){ sink.value=' '; sink.focus({preventScroll:true}); sink.select(); setTimeout(()=>{ if(document.activeElement===sink) gp.focus({preventScroll:true}); },0); }
+    else if(k==='a'&&gridActive()){ e.preventDefault(); sel.anchor=0; setSel(Math.max(0,rows.length-1),undefined,true); }
+  });
+
+  /* clipboard: the grid has the focus and no cell is in edit */
+  /* Firefox sends copy and paste events only to an editable element: for Ctrl+C/X/V the focus goes to a hidden text box for a moment */
+  const sink=$('#clipSink');
+  const gridActive=()=>view==='gantt'&&!editing&&(document.activeElement===gp||document.activeElement===sink);
+  const doCopy=(e,cut)=>{
+    if(!gridActive()) return;
+    const r=copyTasks(); if(!r) return;
+    e.clipboardData.setData('text/plain',r.text); e.preventDefault();
+    if(cut){ deleteTask(true); setMsg(`Cut ${r.count} task(s). Select a row and press Ctrl+V to paste.`); }
+    else setMsg(`Copied ${r.count} task(s). Paste in this plan, in another plan, or in Excel.`);
+  };
+  document.addEventListener('copy',e=>doCopy(e,false));
+  document.addEventListener('cut',e=>doCopy(e,true));
+  document.addEventListener('paste',e=>{
+    if(!gridActive()) return;
+    const tx=e.clipboardData.getData('text/plain'); if(!tx) return;
+    e.preventDefault(); pasteText(tx);
+  });
+  window.addEventListener('beforeunload',e=>{ autosaveNow(); if(dirty){ e.preventDefault(); e.returnValue=''; } });
+}
+
+/* ---------- self test (open with #selftest) ---------- */
+function selfTest(){
+  const saved=doc, out=[]; let ok=true;
+  const T=(name,cond,detail)=>{ out.push((cond?'PASS  ':'FAIL  ')+name+(detail!=null?'  ['+detail+']':'')); if(!cond) ok=false; };
+  const mk=()=>({version:1,project:{name:'Test',start:'2026-11-02',workDays:[1,2,3,4,5],holidays:[]},people:[{id:'p1',name:'Anna',role:'',hoursPerDay:8,exceptions:[]}],tasks:[],assignments:[]});
+  const tk=(id,start,dur,deps=[])=>({id,parentId:null,name:id,start,durationDays:dur,milestone:false,percentComplete:0,deps:deps.map(d=>({taskId:d,type:'FS',lagDays:0})),notes:''});
+  const D=(id,k)=>n2d(workDay(sched.get(id)[k]));
+  try{
+    doc=mk(); doc.tasks=[tk('a','2026-11-06',1.5)]; schedule();
+    T('1.5-day task from Friday ends on Monday',D('a','fd')==='2026-11-09',D('a','fd'));
+    T('... and ends at the half day',sched.get('a').f-sched.get('a').fd*DAYH===4,sched.get('a').f-sched.get('a').fd*DAYH+' h into Monday');
+    doc=mk(); doc.tasks=[tk('a','2026-11-02',5)]; schedule(); const f0=D('a','fd');
+    doc.project.holidays=[{date:'2026-11-04',note:''}]; schedule(); const f1=D('a','fd');
+    T('A holiday moves the finish by one working day',f0==='2026-11-06'&&f1==='2026-11-09',f0+' -> '+f1);
+    doc=mk(); doc.tasks=[tk('a','2026-11-02',2),tk('b','2026-11-02',1,['a']),tk('c','2026-11-02',1,['b'])]; schedule(); const c0=D('c','sd');
+    doc.tasks[0].durationDays=4; schedule(); const c1=D('c','sd');
+    T('A predecessor change moves all dependent tasks',c0==='2026-11-05'&&c1==='2026-11-09',c0+' -> '+c1);
+    doc=mk(); doc.tasks=[tk('a','2026-11-02',1,['b']),tk('b','2026-11-02',1,['a'])]; schedule();
+    T('A circular dependency shows an error',schedErrs.length>0,schedErrs.join('; '));
+    doc=mk(); doc.tasks=[tk('a','2026-11-02',1),tk('b','2026-11-02',1)];
+    doc.assignments=[{taskId:'a',personId:'p1',hoursPerDay:6},{taskId:'b',personId:'p1',hoursPerDay:6}]; schedule();
+    const al=allocation().get('p1').get(d2n('2026-11-02')), av=availH(doc.people[0],d2n('2026-11-02'));
+    T('Two tasks at 6 h/day give 12/8 (over-allocated)',al&&al.h===12&&av===8,(al&&al.h)+'/'+av);
+    doc.people[0].exceptions=[{date:'2026-11-02',hours:0,note:'Leave'}];
+    T('A leave day has 0 h available',availH(doc.people[0],d2n('2026-11-02'))===0);
+    T('A weekend day has 0 h available',availH(doc.people[0],d2n('2026-11-07'))===0);
+    doc=mk(); doc.tasks=[tk('a','2026-11-02',0.5)]; doc.assignments=[{taskId:'a',personId:'p1',hoursPerDay:8}]; schedule();
+    T('A half-day task allocates 4 h',allocation().get('p1').get(d2n('2026-11-02')).h===4);
+    doc=mk(); doc.people.push({id:'p2',name:'Ben',role:'',hoursPerDay:8,exceptions:[{date:'2026-11-04',hours:0,note:''},{date:'2026-11-05',hours:0,note:''}]});
+    doc.tasks=[tk('a','2026-11-02',5),tk('b','2026-11-02',1,['a'])]; doc.assignments=[{taskId:'a',personId:'p2',hoursPerDay:8}];
+    schedule(); computeWarnings();
+    T('Time off, no extend: the finish does not move',D('a','fd')==='2026-11-06',D('a','fd'));
+    T('Time off, no extend: the task has a warning',taskWarn.has('a')&&/not available/.test(taskWarn.get('a')[0]),(taskWarn.get('a')||[]).join());
+    doc.tasks[0].extendForTimeOff=true; schedule(); computeWarnings();
+    T('Extend: 2 leave days add 2 days',D('a','fd')==='2026-11-10'&&sched.get('a').extDays===2,D('a','fd')+' +'+sched.get('a').extDays);
+    T('Extend: the successor moves too',D('b','sd')==='2026-11-11',D('b','sd'));
+    T('Extend: no hours on leave days and no warning',!allocation().get('p2').has(d2n('2026-11-04'))&&!taskWarn.has('a'));
+    T('Extend: the work stays 40 h',[...allocation().get('p2').values()].reduce((s,c)=>s+c.h,0)===40);
+    T('Extend: the reason names the person and dates',/Ben: 26-11-04, 26-11-05/.test(extText(doc.tasks[0])),extText(doc.tasks[0]));
+    doc=mk(); doc.people[0].exceptions=[{date:'2026-11-02',hours:4,note:''}]; doc.tasks=[tk('a','2026-11-02',1)]; doc.tasks[0].extendForTimeOff=true;
+    doc.assignments=[{taskId:'a',personId:'p1',hoursPerDay:8}]; schedule();
+    T('Extend: a 4 h day gives half a day of progress',sched.get('a').f===12,sched.get('a').f);
+    doc.people[0].exceptions=[{date:'2026-11-02',hours:0,note:''}]; schedule();
+    T('Extend: a task that starts on a leave day starts the next day',D('a','sd')==='2026-11-03',D('a','sd'));
+    doc.people[0].exceptions=[{date:'2026-11-03',hours:0,note:''}]; schedule();
+    T('Extend: a finish date counts only available days',progressH(doc.tasks[0],0,3*DAYH)===16,progressH(doc.tasks[0],0,3*DAYH));
+    doc=mk(); doc.tasks=[tk('s','2026-11-02',1),tk('x','2026-11-02',2),tk('y','2026-11-02',3,['x'])]; doc.tasks[1].parentId='s'; doc.tasks[2].parentId='s'; schedule();
+    T('A summary task spans its child tasks',sched.get('s').s===0&&sched.get('s').f===40,sched.get('s').s+'..'+sched.get('s').f);
+    doc=mk(); doc.tasks=[tk('a','2026-11-02',2),tk('b','2026-11-02',1)]; schedule(); buildRows();
+    const pp=parsePred('1+2d',doc.tasks[1]);
+    T('The predecessor text "1+2d" parses',pp.deps&&pp.deps[0].taskId==='a'&&pp.deps[0].lagDays===2);
+    doc.tasks[1].deps=pp.deps; schedule();
+    T('A 2-day lag starts the successor 2 days later',D('b','sd')==='2026-11-06',D('b','sd'));
+    T('The duration text "4h" is half a day',parseDur('4h')===0.5);
+    doc=mk(); doc.tasks=[tk('a','2026-11-02',2),tk('b',null,1,['a']),tk('c','2026-11-09',1,['a']),tk('d','2026-11-03',1,['a']),tk('e',null,1)];
+    for(const t of doc.tasks) if(!t.start) delete t.start;
+    normalize(); schedule(); buildRows();
+    T('Start type: a predecessor',startKind(doc.tasks[1])==='pred'&&/task 1 "a"/.test(startText(doc.tasks[1])),startText(doc.tasks[1]));
+    T('Start type: a pin later than the predecessor',startKind(doc.tasks[2])==='pin',startText(doc.tasks[2]));
+    T('Start type: a pin earlier than the predecessor has no effect',startKind(doc.tasks[3])==='pred'&&/no effect/.test(startText(doc.tasks[3])),startText(doc.tasks[3]));
+    T('Start type: the project start',startKind(doc.tasks[4])==='proj');
+    T('Opening a file: a start equal to the project start is not a pin',!('start' in migrate({project:{start:'2026-11-02'},tasks:[{id:'x',start:'2026-11-02'}]}).tasks[0]));
+    sel.row=2; applyCell(2,'start','');
+    T('Clearing the start removes the pin',!isDate(doc.tasks[2].start)&&startKind(doc.tasks[2])==='pred');
+    doc=mk(); doc.tasks=[tk('s','2026-11-02',1),tk('x','2026-11-02',2,['s'])]; doc.tasks[1].parentId='s'; normNote=null; normalize(); schedule();
+    T('Opening: a link to the own summary task is removed',doc.tasks[1].deps.length===0&&schedErrs.length===0&&/task 2 → task 1/.test(normNote||''),normNote);
+    normNote=null; buildRows();
+    T('Typing the own summary task as predecessor is refused',/summary task of this task/.test(parsePred('1',doc.tasks[1]).err||''));
+    doc=mk(); doc.tasks=[tk('a','2026-11-02',1),tk('b','2026-11-02',1,['a'])]; normalize(); schedule(); buildRows();
+    sel.row=1; indent();
+    T('Indent under the predecessor removes the link',doc.tasks[1].parentId==='a'&&doc.tasks[1].deps.length===0&&schedErrs.length===0&&/summary task/.test(document.querySelector('#statusL').textContent),document.querySelector('#statusL').textContent);
+    doc=mk(); doc.project.hoursPerDay=7.5; doc.tasks=[tk('a','2026-11-02',2)]; schedule();
+    T('7.5 h day: a 2-day task is 15 h, and "7.5h" is 1 day',sched.get('a').f-sched.get('a').s===15&&parseDur('7.5h')===1,sched.get('a').f-sched.get('a').s);
+    doc=mk(); doc.people[0].week=[0,8,8,8,8,0,0];
+    T('Weekly pattern: Thursday 8 h, Friday 0 h',availH(doc.people[0],d2n('2026-11-05'))===8&&availH(doc.people[0],d2n('2026-11-06'))===0);
+    doc.tasks=[tk('a','2026-11-02',5)]; doc.tasks[0].extendForTimeOff=true; doc.assignments=[{taskId:'a',personId:'p1',hoursPerDay:8}]; schedule();
+    T('Weekly pattern + extend: a 5-day task from Monday ends next Monday',D('a','fd')==='2026-11-09',D('a','fd'));
+    T('Weekly pattern text',weekText(doc.people[0])==='M8 T8 W8 T8 F0',weekText(doc.people[0]));
+    const lk=(id,type,lag=0)=>({taskId:id,type,lagDays:lag}), noStart=()=>{ for(const t of doc.tasks) if(!t.start) delete t.start; };
+    doc=mk(); doc.tasks=[tk('a','2026-11-02',3),tk('b',null,2),tk('c',null,2),tk('d',null,1)]; noStart();
+    doc.tasks[1].deps=[lk('a','SS',1)]; doc.tasks[2].deps=[lk('a','FF')]; doc.tasks[3].deps=[lk('a','SF',2)]; schedule();
+    T('SS +1d: the task starts 1 day after the predecessor starts',D('b','sd')==='2026-11-03',D('b','sd'));
+    T('FF: the task finishes with the predecessor',D('c','fd')===D('a','fd')&&D('c','sd')==='2026-11-03',D('c','sd')+'..'+D('c','fd'));
+    T('SF +2d: the task finishes 2 days after the predecessor starts',D('d','fd')==='2026-11-03',D('d','fd'));
+    buildRows();
+    T('The predecessor text "1SS+1d" is read and shown',parsePred('1SS+1d',doc.tasks[1]).deps[0].type==='SS'&&predText(doc.tasks[1])==='1SS+1d',predText(doc.tasks[1]));
+    doc=mk(); doc.tasks=[tk('a','2026-11-02',3),tk('b',null,2,['a']),tk('c',null,1),tk('d',null,1,['b','c'])]; noStart();
+    normalize(); schedule(); buildRows(); computeSlack();
+    T('Critical path: the long chain is critical, the short parallel task is not',isCrit('a')&&isCrit('b')&&isCrit('d')&&!isCrit('c'));
+    T('Slack of the short parallel task is 4 days (32 h)',slack.get('c')===32,slack.get('c'));
+    for(const t of doc.tasks){ const r=sched.get(t.id); t.baseline={start:n2d(workDay(r.sd)),finish:n2d(workDay(r.fd)),days:(r.f-r.s)/DAYH}; }
+    doc.tasks[0].durationDays=5; schedule();
+    T('Baseline: 2 more days on the first task give a +2d finish variance on the last task',finishVar(byId.get('d'))===2&&fmtVar(2)==='+2d'&&startVar(byId.get('a'))===0,finishVar(byId.get('d')));
+    T('Opening a file keeps the baseline',migrate(JSON.parse(JSON.stringify(doc))).tasks[0].baseline.finish===doc.tasks[0].baseline.finish);
+    T('Dates show as YY-MM-DD',fmtD(d2n('2026-11-02'))==='26-11-02',fmtD(d2n('2026-11-02')));
+    T('A typed YY-MM-DD date is read',parseDateLoose('26-11-02')==='2026-11-02'&&parseDateLoose('02-11-2026')==='2026-11-02',parseDateLoose('26-11-02'));
+    doc=mk(); doc.tasks=[tk('a','2026-11-02',2)]; normalize(); schedule(); buildRows();
+    change(()=>{ setCell(doc.tasks[0],'start','2026-10-19'); });
+    T('A task start before the project start moves the project start',doc.project.start==='2026-10-19'&&D('a','sd')==='2026-10-19',doc.project.start+' / '+D('a','sd'));
+    const dh=durH;
+    durH=false; T('Days mode: "2" is 2 days and shows "2.5d"',parseDur('2')===2&&fmtDur(2.5)==='2.5d');
+    durH=true;  T('Hours mode: "20" is 2.5 days and shows "20h"',parseDur('20')===2.5&&fmtDur(2.5)==='20h'&&parseDur('1d')===1);
+    durH=dh;
+    T('A JSON round trip keeps the data',JSON.stringify(migrate(JSON.parse(JSON.stringify(doc))))===JSON.stringify(migrate(doc)));
+    doc=mk(); doc.tasks=[tk('a','2026-11-02',1),tk('b','2026-11-02',1),tk('c','2026-11-02',1)]; normalize(); schedule(); buildRows();
+    sel.row=1; indent(); T('Indent makes the task above a summary task',doc.tasks[1].parentId==='a');
+    sel.row=1; outdent(); T('Outdent restores the level',doc.tasks[1].parentId===null);
+  }catch(e){ T('No exception',false,e.stack); }
+  doc=saved; undoStack=[]; redoStack=[]; dirty=false; sel={row:0,col:'name',anchor:0}; renderAll();
+  const pre=document.createElement('pre'); pre.id='selftest'; pre.textContent=out.join('\n'); document.body.appendChild(pre);
+  document.title=ok?'SELFTEST PASS':'SELFTEST FAIL';
+}
+
+/* ---------- start ---------- */
+function init(){
+  doc=null;
+  try{
+    const s=JSON.parse(localStorage.getItem(AS_KEY)||'null');
+    if(s&&s.doc){ doc=migrate(s.doc); fileName=s.fileName||'Untitled.json'; dirty=!!s.dirty; msg=s.dirty?`Restored unsaved work from ${new Date(s.at).toLocaleString()}. Save it to a file.`:''; }
+  }catch(e){ doc=null; }
+  if(!doc) doc=newDoc();
+  else if(canWrite) idbGet('handle').then(h=>{ if(h&&h.name===fileName&&!fileHandle){ fileHandle=h; updateTitle(); } });
+  normalize(); if(normNote){ msg=normNote; msgBad=true; dirty=true; normNote=null; }
+  renderGridHead(); bind(); renderAll();
+  $('#gridPane').focus();
+  if(location.hash==='#selftest') selfTest();
+}
+init();
+</script>
+</body>
+</html>
