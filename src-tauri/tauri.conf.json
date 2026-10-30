@@ -14,11 +14,11 @@
         "label": "main",
         "title": "Gantry",
         "url": "Gantry.html",
-        "width": 1400,
-        "height": 900,
+        "width": 1280,
+        "height": 800,
         "minWidth": 800,
         "minHeight": 500,
-        "maximized": true
+        "center": true
       }
     ],
     "security": {
