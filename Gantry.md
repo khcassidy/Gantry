@@ -1,4 +1,6 @@
-# Project Management
+# Gantry – project management
+
+Gantry was called TechProject before.
 
 Simple graphical tool to plan projects in a water fall/Gantt  method.
 
@@ -13,9 +15,17 @@ A dense Gui
 
 | File | Purpose |
 | --- | --- |
-| `TechProject.html` | The full tool. Open it in Edge or Chrome. No install, no server, no network. |
-| `sample-project.json` | A sample plan. Use **Open** to load it. |
-| `Open TechProject in Edge.cmd` | Double-click to open the tool in Edge, also when another browser is the default. |
+| `Gantry.html` | The full tool. Open it in Edge or Chrome. No install, no server, no network. |
+| `sample-project.ganprj` | A sample plan. Use **Open** to load it. |
+| `Open Gantry in Edge.cmd` | Double-click to open the tool in Edge, also when another browser is the default. |
+
+## Plan files
+
+- A plan file has the extension `.ganprj`. The content is JSON text.
+- **Open** also accepts the `.json` plans of TechProject.
+- In Edge and Chrome, **Save** writes an opened `.json` plan back to the same `.json` file. **Save as** suggests the `.ganprj` extension.
+- In Firefox, **Save** and **Save as** download the plan with the `.ganprj` extension.
+- At the first start, Gantry copies the settings and the auto-save copy of TechProject from the browser. Edge and Chrome also keep the last file. Firefox can keep the data of each HTML file apart, so this copy possibly does not work in Firefox.
 
 ## Browsers and saving
 
@@ -24,17 +34,17 @@ A dense Gui
 | **Save** | Writes to the same file each time. After a browser restart, the browser can ask once for permission. | Downloads the plan to the downloads folder. |
 | **Save as** | A Windows save dialog opens. You choose the folder and the name. | Asks for a file name, then downloads the plan to the downloads folder. |
 
-Firefox cannot write to a file that you choose. The header shows "download mode" in Firefox. A download with a name that is already in the folder gets a number, for example `plan(1).json`. To choose the folder in Firefox, open Settings → General → Downloads and select "Always ask you where to save files". To save to the same file each time, use `Open TechProject in Edge.cmd`.
+Firefox cannot write to a file that you choose. The header shows "download mode" in Firefox. A download with a name that is already in the folder gets a number, for example `plan(1).ganprj`. To choose the folder in Firefox, open Settings → General → Downloads and select "Always ask you where to save files". To save to the same file each time, use `Open Gantry in Edge.cmd`.
 
 ## Use
 
-1. Open `TechProject.html` in Edge (double-click the file).
+1. Open `Gantry.html` in Edge (double-click the file).
 2. Click **Project…** to set the project name, the start date, the working days and the holidays.
 3. Type the tasks in the grid. Use **Tab** and **Shift+Tab** to make summary tasks.
 4. Add people in the **People** view.
 5. Double-click the **#** cell of a task (or click **Details…**) to assign people.
 6. Look at the **Availability** view to find over-allocated people.
-7. Click **Save** (Ctrl+S) to write the plan to a JSON file. See "Browsers and saving".
+7. Click **Save** (Ctrl+S) to write the plan to a `.ganprj` file. See "Browsers and saving".
 
 The tool keeps an auto-save copy in the browser. If the browser closes before you save, the tool restores the work at the next start. The auto-save copy does not replace a saved file.
 
@@ -52,7 +62,7 @@ The tool keeps an auto-save copy in the browser. If the browser closes before yo
 - **Critical path and slack.** The **Critical path** tickbox shows the critical tasks and links in red, and adds a **Slack** column. Slack is how much a task can slip before the project finish moves. A critical task has 0 slack.
 - **Baseline and variance.** Click **Baseline…** to save the current dates of all tasks, or of the selected tasks, as the baseline. The **Baseline** tickbox shows a thin grey bar for the baseline under each task bar, and adds a **Var.** column: the finish variance in working days. + (red) is later than the baseline, − (green) is earlier. The tooltip also gives the start variance. To start again, set the baseline again or clear it.
 - **Availability view.** One row for each person, one column for each day or week. Each cell shows allocated hours / available hours. Click a cell to see the tasks.
-- **Files.** Open, Save, Save as (JSON). Export of tasks and of the daily allocation to CSV for Excel. Print of the Gantt view.
+- **Files.** Open, Save, Save as (`.ganprj` plan files). Open also accepts the `.json` plans of TechProject. Export of tasks and of the daily allocation to CSV for Excel. Print of the Gantt view.
 - **Undo and redo.**
 
 ## Rules
@@ -116,7 +126,7 @@ To tick the box on many tasks at once, select the rows (Shift+click or Ctrl+A). 
 
 1. In Excel, select the cells. One row is one task.
 2. Press Ctrl+C.
-3. In TechProject, click the cell where the paste starts. For a list of names, click the **Task name** cell of the empty row at the bottom.
+3. In Gantry, click the cell where the paste starts. For a list of names, click the **Task name** cell of the empty row at the bottom.
 4. Press Ctrl+V.
 
 - The columns fill from the selected cell to the right, in this order: name, duration, start, finish, predecessors, resources, %.
@@ -126,7 +136,7 @@ To tick the box on many tasks at once, select the rows (Shift+click or Ctrl+A). 
 - Resources are found by name, for example `Anna, Ben[4h]`. A name that is not in the People view gives a warning.
 - Ctrl+Z removes the full paste.
 
-**Tasks in TechProject:**
+**Tasks in Gantry:**
 
 1. Select one or more rows (Shift+click, Shift+arrow keys, or Ctrl+A for all).
 2. Press Ctrl+C to copy or Ctrl+X to cut.
@@ -158,7 +168,7 @@ To tick the box on many tasks at once, select the rows (Shift+click or Ctrl+A). 
 
 ## Self-test
 
-Open `TechProject.html#selftest` in the browser. The tool runs its scheduling and availability checks and shows the result in the lower-right corner.
+Open `Gantry.html#selftest` in the browser. The tool runs its scheduling and availability checks and shows the result in the lower-right corner.
 
 ## Limits of version 1
 
